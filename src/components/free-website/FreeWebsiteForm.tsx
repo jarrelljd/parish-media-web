@@ -7,6 +7,7 @@ import { submitFreeWebsiteRequest, type FreeWebsiteState } from "@/app/actions";
 import { trackLead, trackSignup } from "@/lib/pixel";
 import { SITE_STYLES, STYLE_OUR_PICK, formatDeliveryDate, greetingName } from "@/data/freeWebsite";
 import { NO_QUALIFYING_ROLE, freeGuideRoles } from "@/data/freeGuideRoles";
+import { BOOKING_PREFILL_KEY } from "@/data/booking";
 
 const initialState: FreeWebsiteState = { status: "idle" };
 
@@ -65,6 +66,21 @@ export default function FreeWebsiteForm() {
     // The form swaps to a confirmation in place (no separate thank-you page),
     // so bring it into view.
     doneRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Pastors go on to book their review meeting, after a moment to read the
+    // confirmation (same as the other lead forms). Staff stay here: their
+    // pastor books once the site reaches him.
+    if (role !== PASTOR_ROLE) return;
+    try {
+      sessionStorage.setItem(BOOKING_PREFILL_KEY, JSON.stringify({ name: name.trim(), email: email.trim() }));
+    } catch {
+      // Private mode: Calendly just asks for name and email.
+    }
+    const t = setTimeout(() => {
+      window.location.href = "/free-website/book";
+    }, 1500);
+    return () => clearTimeout(t);
+    // Runs once per submission; name and email are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status, state.eventId, state.signupEventId, role]);
 
   if (done) {
@@ -91,6 +107,7 @@ export default function FreeWebsiteForm() {
           <p className="mx-auto mt-3 max-w-md text-pretty text-lg leading-relaxed text-navy/75">
             Your new website will be in your inbox
             {when ? <> by <span className="font-semibold text-navy">{when}</span></> : <> within 3 business&nbsp;days</>}.
+            <span className="mt-2 block text-base text-navy/60">Taking you to book your review&nbsp;meeting&hellip;</span>
           </p>
         )}
       </div>

@@ -12,7 +12,12 @@ const CONTENT_NAME = "Parish Growth Assessment";
 // still count when the browser pixel is blocked. Calendly adds the booking
 // details (invitee_uuid, invitee_email, invitee_full_name) to the URL.
 // Skips if an on-site embed already fired it for this booking.
-export default function ScheduleTracker() {
+export default function ScheduleTracker({
+  contentName = CONTENT_NAME,
+}: {
+  // Which booking this is, for Meta (default: the Parish Growth Assessment).
+  contentName?: string;
+} = {}) {
   useEffect(() => {
     if (consumeScheduleTracked()) return;
     let cancelled = false;
@@ -41,7 +46,7 @@ export default function ScheduleTracker() {
         return;
       }
       try {
-        trackSchedule(CONTENT_NAME, eventId);
+        trackSchedule(contentName, eventId);
       } catch (err) {
         console.error("Failed to fire Meta Pixel Schedule:", err);
       }
@@ -51,7 +56,7 @@ export default function ScheduleTracker() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [contentName]);
 
   return null;
 }

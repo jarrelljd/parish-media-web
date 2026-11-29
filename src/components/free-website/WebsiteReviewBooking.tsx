@@ -9,7 +9,8 @@ import { BOOKING_PREFILL_KEY, WEBSITE_REVIEW_CALENDLY_URL } from "@/data/booking
 // Calendly prefilled from what he typed in the form. Same look as the
 // landing page (FreeWebsiteContent): dark ink hero, the calendar sitting on
 // the seam into the vellum page the way the before/after slider does. Once
-// he books, the card thanks him in place (the Calendly event has no redirect).
+// he books, the card thanks him in place until Calendly redirects to
+// /free-website/booked.
 
 type Prefill = { name?: string; email?: string };
 

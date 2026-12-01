@@ -32,6 +32,8 @@ No Canva API. Each template stores a Canva "template link" (Share > Template lin
 - Storage: JSON files + WebP thumbnails in one folder (`src/lib/flyers/store.ts`). Production uses the Railway volume (`RAILWAY_VOLUME_MOUNT_PATH`); local dev uses `./.data/flyers` (gitignored). Without a volume in production, the admin shows a red warning and changes vanish on redeploy. Thumbnails are served by `src/app/flyers/thumbs/[file]/route.ts`.
 - Placeholder templates still show after the real ones while `SHOW_PLACEHOLDERS` is true in `src/data/flyers.ts`.
 
+- `GET /flyers/library` (`src/app/flyers/library/route.ts`, 2026-11-30): the stored designs as JSON for the Clip app's Flyers tab (repo homily-clipper). Read only, needs `Authorization: Bearer <FLYER_API_KEY>`, off when that variable isn't set. `FLYER_API_KEY` here = `FLYER_LIBRARY_KEY` on Clip's web service.
+
 ## Ideas not built yet
 
 - Count "Customize in Canva" clicks per flyer and per parish (which designs get used).

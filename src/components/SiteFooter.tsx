@@ -56,9 +56,15 @@ export default function SiteFooter() {
           </div>
         ))}
       </div>
-      <p className="mx-auto mt-14 max-w-7xl border-t border-vellum/10 pt-6 text-sm text-vellum/40">
-        &copy; {new Date().getFullYear()} Parish Media Company
-      </p>
+      <div className="mx-auto mt-14 flex max-w-7xl flex-wrap gap-x-6 gap-y-2 border-t border-vellum/10 pt-6 text-sm text-vellum/40">
+        <p className="mr-auto">&copy; {new Date().getFullYear()} Parish Media Company</p>
+        <Link href="/privacy" className="transition-colors hover:text-vellum">
+          Privacy Policy
+        </Link>
+        <Link href="/terms" className="transition-colors hover:text-vellum">
+          Terms of Service
+        </Link>
+      </div>
     </footer>
   );
 }

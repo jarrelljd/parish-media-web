@@ -153,7 +153,7 @@ export default function FreeWebsiteForm() {
 
       <div>
         <label htmlFor="fw-phone" className="block text-sm font-medium text-navy">
-          Phone Number
+          Cell Phone
         </label>
         <input
           id="fw-phone"
@@ -166,8 +166,12 @@ export default function FreeWebsiteForm() {
           placeholder="(555) 123-4567"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
+          aria-describedby="fw-phone-note"
           className={INPUT}
         />
+        <p id="fw-phone-note" className="mt-2 text-sm text-navy/60">
+          In case we have questions about your&nbsp;site.
+        </p>
       </div>
 
       <div>

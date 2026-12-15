@@ -124,9 +124,10 @@ export default function FreeWebsiteContent() {
           width; the dark band fills at least the whole screen (lvh = with
           the browser's bars hidden) so the light page never peeks in.
           Larger screens: the graphic's width follows the screen height
-          (16:10 plus its 40px bar) so the button stays in view; 30rem = top
-          bar + headline + subheading + button + spacing. */}
-      <section id="hero" className="min-h-lvh bg-ink px-6 pb-12 pt-14 text-center sm:min-h-0 sm:pb-16 sm:pt-10">
+          (16:10 plus its 40px bar) so the button stays in view; 26rem =
+          headline + subheading + button + spacing (no top bar over the hero
+          on any screen). */}
+      <section id="hero" className="min-h-lvh bg-ink px-6 pb-12 pt-14 text-center sm:pb-16 sm:pt-12">
         <div className="mx-auto max-w-4xl">
           <h1 className="text-balance font-serif text-[2.6rem] font-medium leading-[1.04] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
             A Beautiful Parish Website That Updates&nbsp;Itself
@@ -141,7 +142,7 @@ export default function FreeWebsiteContent() {
           </p>
         </div>
         <div
-          className="mx-auto mt-9 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(56rem,calc((100svh-30rem-2.5rem)*1.6))] sm:min-w-[24rem]"
+          className="mx-auto mt-9 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(60rem,calc((100svh-26rem-2.5rem)*1.6))] sm:min-w-[24rem]"
           style={{ animationDelay: "320ms" }}
         >
           <BrowserFrame>

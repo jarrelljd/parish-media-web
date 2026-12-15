@@ -8,10 +8,10 @@ import ScrollToBookingButton from "./ScrollToBookingButton";
 // left (not a link, so visitors stay on the page) and a button on the right
 // that scrolls down to the booking calendar. Dark to match the page's hero.
 //
-// revealAfter (optional): the id of the page's hero. On phones the bar then
-// stays out of sight (and takes no space) while the hero is on screen, and
-// slides down once the visitor scrolls past it, since the hero has its own
-// big button. Larger screens always show it. Default: always shown.
+// revealAfter (optional): the id of the page's hero. The bar then stays out
+// of sight (and takes no space) while the hero is on screen, and slides down
+// once the visitor scrolls past it, since the hero has its own big button.
+// Every screen size. Default: always shown.
 export default function BookingAnnouncementBar({
   label = "Book a free Parish Growth Review",
   mobileLabel = "Book a call",
@@ -39,15 +39,13 @@ export default function BookingAnnouncementBar({
     return () => observer.disconnect();
   }, [revealAfter]);
 
-  const reveal = revealAfter
-    ? `max-sm:fixed max-sm:inset-x-0 max-sm:transition-transform max-sm:duration-300 motion-reduce:transition-none ${
-        past ? "" : "max-sm:-translate-y-full"
-      }`
-    : "";
+  const position = revealAfter
+    ? `fixed inset-x-0 transition-transform duration-300 motion-reduce:transition-none ${past ? "" : "-translate-y-full"}`
+    : "sticky";
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-vellum/10 ${tone === "lapis" ? "bg-lapis-deep/95" : "bg-ink/95"} backdrop-blur ${reveal}`}
+      className={`${position} top-0 z-50 border-b border-vellum/10 ${tone === "lapis" ? "bg-lapis-deep/95" : "bg-ink/95"} backdrop-blur`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
         <span className="flex min-w-0 items-center gap-2.5 text-vellum">

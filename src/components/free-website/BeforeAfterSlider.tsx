@@ -10,13 +10,13 @@ import Image from "next/image";
 // part worth seeing is never hidden behind the old site.
 //
 // hint (default on): people didn't know the handle could be dragged. So the
-// first time the slider is mostly on screen, the handle glides left, right
+// first time the slider is mostly on screen, the handle nudges to one side
 // and back to `start` once (a demo of the gesture), and a soft ring pulses
 // around the handle. Both stop for good at the first touch, click or key
 // press, and neither runs for visitors who ask for reduced motion.
 const DEMO_DELAY = 400; // ms after it comes into view
-const DEMO_STOPS = [50, 66]; // a small nudge left, then right, then back to start
-const DEMO_LEG = 550; // ms per leg (gentle; about 1.7 seconds in all)
+const DEMO_STOPS = [66]; // one small nudge to the right, then back to start
+const DEMO_LEG = 550; // ms per leg (gentle; about 1.1 seconds in all)
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 

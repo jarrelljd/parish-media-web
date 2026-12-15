@@ -171,9 +171,8 @@ export default function FreeWebsiteContent() {
           <div className="mx-auto max-w-2xl text-center">
             <h2 className={h2}>But what if we want something specific&nbsp;changed?</h2>
             <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              Just tell Clip, your website assistant, in plain words, and add a
-              photo if you have one. Clip asks what it needs, shows you the
-              change, and one tap puts it on your website. No logins, no&nbsp;menus.
+              Just tell Clip, your website assistant, what you want changed in
+              plain words. One tap puts it on your&nbsp;website.
             </p>
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-2 md:items-start">

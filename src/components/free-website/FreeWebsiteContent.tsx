@@ -118,20 +118,21 @@ export default function FreeWebsiteContent() {
   return (
     <>
       {/* Hero: headline, subheading, before/after, then the button, all
-          above the fold. Phones (Safari and Instagram leave ~600px under the
-          site's 3.6rem top bar): big headline, graphic at 86% width, ~580px
-          in all; the dark band fills at least the whole screen (lvh = with
+          above the fold. Phones (Safari and Instagram show ~600-650px; the
+          top bar stays hidden until the visitor scrolls past this hero, see
+          BookingAnnouncementBar revealAfter): big headline, graphic at 86%
+          width; the dark band fills at least the whole screen (lvh = with
           the browser's bars hidden) so the light page never peeks in.
           Larger screens: the graphic's width follows the screen height
           (16:10 plus its 40px bar) so the button stays in view; 30rem = top
           bar + headline + subheading + button + spacing. */}
-      <section className="min-h-[calc(100lvh-3.6rem)] bg-ink px-6 pb-12 pt-5 text-center sm:min-h-0 sm:pb-16 sm:pt-10">
+      <section id="hero" className="min-h-lvh bg-ink px-6 pb-12 pt-12 text-center sm:min-h-0 sm:pb-16 sm:pt-10">
         <div className="mx-auto max-w-4xl">
-          <h1 className="text-balance font-serif text-[2.35rem] font-medium leading-[1.04] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
+          <h1 className="text-balance font-serif text-[2.6rem] font-medium leading-[1.04] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
             A Beautiful Parish Website That Updates&nbsp;Itself
           </h1>
           <p
-            className="mx-auto mt-3 max-w-2xl text-balance text-[0.95rem] leading-snug text-vellum/80 motion-safe:animate-fade-up sm:mt-5 sm:text-xl sm:leading-normal"
+            className="mx-auto mt-4 max-w-2xl text-balance text-[0.95rem] leading-snug text-vellum/80 motion-safe:animate-fade-up sm:mt-5 sm:text-xl sm:leading-normal"
             style={{ animationDelay: "240ms" }}
           >
             We&rsquo;ll build it free with your photos and information, ready
@@ -140,14 +141,14 @@ export default function FreeWebsiteContent() {
           </p>
         </div>
         <div
-          className="mx-auto mt-5 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(56rem,calc((100svh-30rem-2.5rem)*1.6))] sm:min-w-[24rem]"
+          className="mx-auto mt-7 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(56rem,calc((100svh-30rem-2.5rem)*1.6))] sm:min-w-[24rem]"
           style={{ animationDelay: "320ms" }}
         >
           <BrowserFrame>
             <BeforeAfterSlider before={hero.before} after={hero.after} afterVideo={hero.afterVideo} start={58} priority />
           </BrowserFrame>
         </div>
-        <div className="mt-8 motion-safe:animate-fade-up sm:mt-8" style={{ animationDelay: "400ms" }}>
+        <div className="mt-9 motion-safe:animate-fade-up sm:mt-8" style={{ animationDelay: "400ms" }}>
           <ScrollToBookingButton className={`${BUTTON_GOLD} px-8! py-3.5! sm:px-10! sm:py-4!`}>{BUTTON_LABEL}</ScrollToBookingButton>
           <p className="mt-2.5 text-sm text-vellum/55">No cost. No&nbsp;obligation.</p>
         </div>

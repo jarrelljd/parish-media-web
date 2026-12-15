@@ -13,8 +13,10 @@ export default function FreeWebsitePage() {
     <>
       {/* Same 90% scale as /parish (everything is sized in rem). */}
       <style>{`html{font-size:90%}`}</style>
-      {/* Landing page: no nav links, just a bar whose button scrolls to the form. */}
-      <BookingAnnouncementBar label="Get your free redesign" mobileLabel="Get started" />
+      {/* Landing page: no nav links, just a bar whose button scrolls to the
+          form. On phones it appears only after the hero (which has its own
+          big button). */}
+      <BookingAnnouncementBar label="Get your free redesign" mobileLabel="Get started" revealAfter="hero" />
       <main className="flex flex-1 flex-col">
         <FreeWebsiteContent />
       </main>

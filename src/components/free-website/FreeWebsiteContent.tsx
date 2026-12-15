@@ -129,12 +129,13 @@ export default function FreeWebsiteContent() {
               className="mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80 motion-safe:animate-fade-up sm:text-xl"
               style={{ animationDelay: "240ms" }}
             >
-              We&rsquo;ll build yours for free, live in 72&nbsp;hours. See it
-              before you decide&nbsp;anything.
+              We&rsquo;ll build it free with your photos and information, ready
+              to see in 72&nbsp;hours. If you love it, launch it affordably, and
+              your staff never has to update&nbsp;it.
             </p>
             <div className="mt-8 motion-safe:animate-fade-up" style={{ animationDelay: "400ms" }}>
               <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
-              <p className="mt-3 text-sm text-vellum/55">Free to see. Affordable to keep. No&nbsp;obligation.</p>
+              <p className="mt-3 text-sm text-vellum/55">No cost. No&nbsp;obligation.</p>
             </div>
           </div>
         </div>

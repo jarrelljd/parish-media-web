@@ -81,6 +81,13 @@ const FAQS: { question: string; answer: string[] }[] = [
     ],
   },
   {
+    question: "Who do you build for?",
+    answer: [
+      "Roman Catholic parishes (Eastern Catholic parishes too), Episcopal parishes, and Eastern Orthodox parishes. That’s who we know best, and who our websites are designed for.",
+      "If your church belongs to another tradition, we’re grateful you thought of us, but the free redesign isn’t something we can offer.",
+    ],
+  },
+  {
     question: "What happens if we want to use it?",
     answer: [
       "Just tell us. We install it on your domain and host it for you. Your email and online giving stay as they are, old links are redirected, and your old site stays up until the day the new one replaces it.",
@@ -101,7 +108,7 @@ const FAQS: { question: string; answer: string[] }[] = [
   {
     question: "What do you need from us?",
     answer: [
-      "Nothing. We find your current website and pull your Mass times, ministries, and photos from it. If you have better photos or something you’d like changed, you can tell us on the next page.",
+      "Nothing. We find your current website and pull your Mass times, ministries, and photos from it. If you have better photos or something you’d like changed, you can tell us on the next page. No website yet? We’ll email to ask for your Mass times and a few photos.",
     ],
   },
 ];

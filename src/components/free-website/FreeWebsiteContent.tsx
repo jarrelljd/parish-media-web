@@ -117,34 +117,37 @@ const FAQS: { question: string; answer: string[] }[] = [
 export default function FreeWebsiteContent() {
   return (
     <>
-      {/* Hero: before/after sits on the seam between the dark band and the
-          light page, like the video on /parish. */}
-      <section className="pb-14 sm:pb-16">
-        <div className="bg-ink px-6 pt-14 sm:pt-20">
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="text-balance font-serif text-[2.2rem] font-medium leading-[1.08] text-vellum motion-safe:animate-fade-up sm:text-6xl">
-              A Beautiful Parish Website That Updates&nbsp;Itself
-            </h1>
-            <p
-              className="mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80 motion-safe:animate-fade-up sm:text-xl"
-              style={{ animationDelay: "240ms" }}
-            >
-              We&rsquo;ll build it free with your photos and information, ready
-              to see in 72&nbsp;hours. If you love it, launch it affordably, and
-              your staff never has to update&nbsp;it.
-            </p>
-            <div className="mt-8 motion-safe:animate-fade-up" style={{ animationDelay: "400ms" }}>
-              <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
-              <p className="mt-3 text-sm text-vellum/55">No cost. No&nbsp;obligation.</p>
-            </div>
-          </div>
+      {/* Hero: headline, subheading, before/after, then the button, all
+          above the fold. Phones (Instagram's in-app browser leaves about
+          600px under the top bar): tighter type and spacing, full-width
+          graphic, ~550px in all. Larger screens: the graphic's width follows
+          the screen height (16:10 plus its 40px bar) so the button stays in
+          view; 30rem = top bar + headline + subheading + button + spacing. */}
+      <section className="bg-ink px-6 pb-12 pt-5 text-center sm:pb-16 sm:pt-10">
+        <div className="mx-auto max-w-4xl">
+          <h1 className="text-balance font-serif text-[1.95rem] font-medium leading-[1.06] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
+            A Beautiful Parish Website That Updates&nbsp;Itself
+          </h1>
+          <p
+            className="mx-auto mt-3 max-w-2xl text-balance text-[0.95rem] leading-snug text-vellum/80 motion-safe:animate-fade-up sm:mt-5 sm:text-xl sm:leading-normal"
+            style={{ animationDelay: "240ms" }}
+          >
+            We&rsquo;ll build it free with your photos and information, ready
+            to see in 72&nbsp;hours. If you love it, launch it affordably, and
+            your staff never has to update&nbsp;it.
+          </p>
         </div>
-        <div className="bg-linear-to-b from-ink from-60% to-transparent to-60% px-6 pt-12">
-          <div className="mx-auto max-w-4xl">
-            <BrowserFrame>
-              <BeforeAfterSlider before={hero.before} after={hero.after} afterVideo={hero.afterVideo} start={58} priority />
-            </BrowserFrame>
-          </div>
+        <div
+          className="mx-auto mt-5 w-full motion-safe:animate-fade-up sm:mt-8 sm:w-[min(56rem,calc((100svh-30rem-2.5rem)*1.6))] sm:min-w-[24rem]"
+          style={{ animationDelay: "320ms" }}
+        >
+          <BrowserFrame>
+            <BeforeAfterSlider before={hero.before} after={hero.after} afterVideo={hero.afterVideo} start={58} priority />
+          </BrowserFrame>
+        </div>
+        <div className="mt-5 motion-safe:animate-fade-up sm:mt-8" style={{ animationDelay: "400ms" }}>
+          <ScrollToBookingButton className={`${BUTTON_GOLD} px-8! py-3.5! sm:px-10! sm:py-4!`}>{BUTTON_LABEL}</ScrollToBookingButton>
+          <p className="mt-2.5 text-sm text-vellum/55">No cost. No&nbsp;obligation.</p>
         </div>
       </section>
 

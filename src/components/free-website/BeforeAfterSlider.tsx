@@ -15,8 +15,8 @@ import Image from "next/image";
 // around the handle. Both stop for good at the first touch, click or key
 // press, and neither runs for visitors who ask for reduced motion.
 const DEMO_DELAY = 400; // ms after it comes into view
-const DEMO_STOPS = [40, 72]; // left, then right, then back to start
-const DEMO_LEG = 350; // ms per leg (about 1 second in all)
+const DEMO_STOPS = [50, 66]; // a small nudge left, then right, then back to start
+const DEMO_LEG = 550; // ms per leg (gentle; about 1.7 seconds in all)
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 

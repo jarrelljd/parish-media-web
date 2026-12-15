@@ -68,7 +68,7 @@ export async function createFreeWebsiteRow(r: FreeWebsiteRow): Promise<string> {
     "Requester email": { email: isPastor ? null : r.email || null },
     Phone: { phone_number: r.phone || null },
     "Requested on": date(r.requestedOn),
-    // A calendar day, not a time: "3 business days" (see deliveryDate).
+    // A calendar day, not a time: "72 hours" = 3 calendar days (see deliveryDate).
     "Promised by": { date: { start: isoDay(r.promisedBy) } },
   };
   if (ROLES.includes(r.role)) properties.Role = { select: { name: r.role } };

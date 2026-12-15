@@ -5,7 +5,7 @@ import FreeWebsiteContent from "@/components/free-website/FreeWebsiteContent";
 export const metadata: Metadata = {
   title: "Free Parish Website Redesign | Parish Media Company",
   description:
-    "Send us your parish's current website. In 3 business days you'll get a brand new, live website you can click through, free and with no obligation.",
+    "Send us your parish's current website. In 72 hours you'll get a brand new, live website you can click through, free and with no obligation.",
 };
 
 export default function FreeWebsitePage() {

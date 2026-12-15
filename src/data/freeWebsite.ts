@@ -63,12 +63,11 @@ export const SITE_STYLES: SiteStyle[] = [
 export const STYLE_OUR_PICK = "Let us choose";
 export const STYLE_VALUES = [...SITE_STYLES.map((s) => s.name), STYLE_OUR_PICK];
 
-// The promise is "3 business days": a request on any day is due 3 weekdays
-// later (Tue → Fri; Sat or Sun → Wed). Worked out on Central time (where
-// we're based) and returned as a plain calendar date, noon UTC, so it shows
-// the same day in every US time zone and never lands on a weekend. Counting
-// hours in UTC used to push evening requests onto a Sunday. Holidays are
-// not skipped.
+// The promise is "72 hours": a request on any day is due 3 calendar days
+// later (Tue → Fri; Fri → Mon; weekends count). Worked out on Central time
+// (where we're based) and returned as a plain calendar date, noon UTC, so it
+// shows the same day in every US time zone. Counting hours in UTC used to
+// push evening requests a day late. Holidays are not skipped.
 const BUSINESS_TZ = "America/Chicago";
 
 export function deliveryDate(from: Date = new Date()): Date {
@@ -76,14 +75,7 @@ export function deliveryDate(from: Date = new Date()): Date {
     .toLocaleDateString("en-CA", { timeZone: BUSINESS_TZ }) // YYYY-MM-DD
     .split("-")
     .map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d, 12));
-  let left = 3;
-  while (left > 0) {
-    day.setUTCDate(day.getUTCDate() + 1);
-    const wd = day.getUTCDay();
-    if (wd !== 0 && wd !== 6) left -= 1;
-  }
-  return day;
+  return new Date(Date.UTC(y, m - 1, d + 3, 12));
 }
 
 export function formatDeliveryDate(d: Date): string {

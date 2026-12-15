@@ -101,12 +101,12 @@ export default function FreeWebsiteForm() {
         {needsPastor ? (
           <p className="mx-auto mt-3 max-w-md text-pretty text-lg leading-relaxed text-navy/75">
             We&rsquo;ll send your new website to {pastorName.trim()}, with you copied
-            {when ? <>, by <span className="font-semibold text-navy">{when}</span></> : <> within 3 business&nbsp;days</>}.
+            {when ? <>, by <span className="font-semibold text-navy">{when}</span></> : <> within 72&nbsp;hours</>}.
           </p>
         ) : (
           <p className="mx-auto mt-3 max-w-md text-pretty text-lg leading-relaxed text-navy/75">
             Your new website will be in your inbox
-            {when ? <> by <span className="font-semibold text-navy">{when}</span></> : <> within 3 business&nbsp;days</>}.
+            {when ? <> by <span className="font-semibold text-navy">{when}</span></> : <> within 72&nbsp;hours</>}.
             <span className="mt-2 block text-base text-navy/60">Taking you to book your review&nbsp;meeting&hellip;</span>
           </p>
         )}

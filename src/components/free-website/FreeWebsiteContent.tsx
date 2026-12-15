@@ -1,10 +1,11 @@
+import Image from "next/image";
 import { Check } from "lucide-react";
 import ScrollToBookingButton from "@/components/ScrollToBookingButton";
-import StoryRail, { type StoryStep } from "@/components/results/StoryRail";
 import { REDESIGNS } from "@/data/freeWebsite";
 import BeforeAfterSlider from "./BeforeAfterSlider";
-import StylePicker, { BrowserFrame } from "./StylePicker";
+import { BrowserFrame } from "./StylePicker";
 import FreeWebsiteForm from "./FreeWebsiteForm";
+import StoryRail, { type StoryStep } from "@/components/results/StoryRail";
 
 // The free website redesign landing page (/free-website). One goal: get the
 // parish's current site address. The form sits at #book so the shared
@@ -19,15 +20,6 @@ const h2 = "font-serif text-4xl font-medium leading-[1.08] text-balance sm:text-
 
 const hero = REDESIGNS.find((r) => r.key === "st-patrick")!;
 
-// What a young family is looking for, and where most parish sites lose them.
-const QUESTIONS: [string, string][] = [
-  ["When is Mass?", "Buried in a PDF bulletin, or out of date"],
-  ["Where do I park, and what should I expect?","Nothing written for a first-time visitor"],
-  ["Is there anything for my kids?", "Faith Formation hidden three menus deep"],
-  ["Will anyone notice me?", "No simple way to say “we’re coming Sunday”"],
-  ["Does it work on my phone?", "Tiny text, broken menus, endless pinching"],
-];
-
 const INCLUDED = [
   "The whole website, not just a homepage",
   "Mass and confession times right on the homepage",
@@ -39,36 +31,45 @@ const INCLUDED = [
   "Your content and photos moved over for you",
 ];
 
-// How it works, on the same scroll-drawn gold line as /results and /free-guide.
-const STEPS: StoryStep[] = [
+// How a live site updates itself (the paid hosting service), on the same
+// scroll-drawn gold line as /results and /free-guide. Claims match the site
+// editor SOP: the weekly job (Mondays) reads the bulletin and posts events
+// and parish updates to the homepage; it never changes Mass times or pages.
+// Everything else goes through Clip (next section).
+const AUTO_STEPS: StoryStep[] = [
   {
     marker: "1",
-    label: "About a minute",
-    title: "Tell us about your parish",
-    body: <p>Your name, how to reach you, and which parish. Nothing to write, nothing to gather, not even your website&nbsp;address.</p>,
+    label: "Every Monday",
+    title: "It reads your latest bulletin",
+    body: <p>Your website opens the newest bulletin on its own. Nobody has to upload, forward, or remember&nbsp;anything.</p>,
   },
   {
     marker: "2",
-    label: "Done for you",
-    title: "We rebuild it",
+    label: "Automatically",
+    title: "It picks out what’s coming up",
     body: (
       <p>
-        We bring over your Mass times, ministries, events, and photos, then
-        build a clean, modern website around them. Your current site is never
-        touched.
+        Upcoming events, ministry news, and announcements, like a canceled Mass
+        or a church closed for snow. Holy days are added three weeks&nbsp;ahead.
       </p>
     ),
   },
   {
     marker: "3",
-    label: "In 3 business days",
-    title: "Click through your new site",
-    body: (
-      <p>
-        When it&rsquo;s ready, we email your pastor the link to his new site.
-        If someone on staff asked for it, they&rsquo;re copied&nbsp;too.
-      </p>
-    ),
+    label: "All week long",
+    title: "It puts them on the front page",
+    body: <p>Everything new goes right on the homepage, so parishioners always know what&rsquo;s&nbsp;happening.</p>,
+  },
+];
+
+// Real screenshots of Clip's Website tab (St. Rocco), shown under "Just ask".
+const CLIP_SHOTS = [
+  { src: "/images/free-website/clip-ask.png", width: 1419, height: 805, alt: "Clip's Website tab: a single box asking what should change on your website" },
+  {
+    src: "/images/free-website/clip-conversation.png",
+    width: 1366,
+    height: 847,
+    alt: "A parish asks Clip to add their new social media coordinator; Clip asks for her last name and photo, and the parish sends both",
   },
 ];
 
@@ -77,7 +78,7 @@ const FAQS: { question: string; answer: string[] }[] = [
     question: "What’s the catch?",
     answer: [
       "The redesign is free, with no ads, no sponsor, and no obligation. We build it so you can see exactly what your parish could have.",
-      "If you’d like to use it, putting it live on your domain and hosting it is a paid service. We’ll give you a clear price before anything moves forward, and we never touch your current website in the meantime.",
+      "If you’d like to use it, putting it live on your domain and hosting it is a paid service, and it includes the weekly bulletin updates and Clip. We’ll give you a clear price before anything moves forward, and we never touch your current website in the meantime.",
     ],
   },
   {
@@ -102,7 +103,7 @@ const FAQS: { question: string; answer: string[] }[] = [
   {
     question: "Who keeps it up to date?",
     answer: [
-      "Mass times, events, and bulletins are quick to change. If you decide to use the new site, we’ll explain exactly how updates work before anything moves forward.",
+      "Mostly, nobody has to. Each week the website reads your bulletin and posts new events and parish updates on its own. For anything else (a new staff member, new Mass times, a flyer), you tell Clip in plain words or send a photo, check the change, and tap yes.",
     ],
   },
   {
@@ -122,19 +123,18 @@ export default function FreeWebsiteContent() {
         <div className="bg-ink px-6 pt-14 sm:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="text-balance font-serif text-[2.2rem] font-medium leading-[1.08] text-vellum motion-safe:animate-fade-up sm:text-6xl">
-              We&rsquo;ll Redesign Your Parish Website for&nbsp;Free
+              A Beautiful Parish Website That Updates&nbsp;Itself
             </h1>
             <p
               className="mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80 motion-safe:animate-fade-up sm:text-xl"
               style={{ animationDelay: "240ms" }}
             >
-              Tell us about your parish. In 3 business days, you&rsquo;ll get a
-              brand new, live website you can click through, built for the
-              young families looking for a parish near&nbsp;them.
+              We&rsquo;ll build yours for free, live in 72&nbsp;hours. See it
+              before you decide&nbsp;anything.
             </p>
             <div className="mt-8 motion-safe:animate-fade-up" style={{ animationDelay: "400ms" }}>
               <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
-              <p className="mt-3 text-sm text-vellum/55">No cost. No ads. No obligation.</p>
+              <p className="mt-3 text-sm text-vellum/55">Free to see. Affordable to keep. No&nbsp;obligation.</p>
             </div>
           </div>
         </div>
@@ -147,54 +147,58 @@ export default function FreeWebsiteContent() {
         </div>
       </section>
 
-      {/* The problem, in the family's own questions */}
-      <section className="bg-vellum-deep px-6 py-20 sm:py-28">
-        <div className="mx-auto grid max-w-5xl gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <h2 className={h2}>Young families visit your website before they visit your&nbsp;parish</h2>
+      {/* How it updates itself: gold line draws down as they scroll */}
+      <section className="px-6 py-20 sm:py-28">
+        <div className="mx-auto max-w-5xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-gilt">Once your new website is&nbsp;live</p>
+            <h2 className={`mt-4 ${h2}`}>How does it update&nbsp;itself?</h2>
             <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              They&rsquo;re asking five simple questions. Most parish websites
-              make them dig for every&nbsp;answer.
+              Every week, on its own. Your staff doesn&rsquo;t have to remember
+              it, so they can spend their time on&nbsp;ministry.
             </p>
           </div>
-          <div>
-            <dl className="space-y-9">
-              {QUESTIONS.map(([q, problem]) => (
-                <div key={q}>
-                  <dt className="font-serif text-2xl font-medium leading-snug text-ink sm:text-[1.75rem]">{q}</dt>
-                  <dd className="mt-1.5 text-lg text-ink/55">{problem}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-12 text-pretty text-xl font-medium text-ink">
-              Your new website answers all five on the first&nbsp;screen.
-            </p>
+          <div className="mx-auto mt-16 max-w-2xl sm:mt-20">
+            <StoryRail steps={AUTO_STEPS} />
           </div>
         </div>
       </section>
 
-      {/* Pick a style */}
-      <section className="bg-ink px-6 py-20 text-vellum sm:py-28">
+      {/* Anything else: Clip */}
+      <section className="bg-vellum-deep px-6 py-20 sm:py-28">
         <div className="mx-auto max-w-5xl">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className={h2}>Pick a style. We&rsquo;ll do the&nbsp;rest.</h2>
-            <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-relaxed text-vellum/75">
-              Every design is built around your church, your people, and your
-              photos. Choose one when you sign up, or let us pick what fits
-              your parish&nbsp;best.
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={h2}>But what if we want something specific&nbsp;changed?</h2>
+            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
+              Just tell Clip, your website assistant, in plain words, and add a
+              photo if you have one. Clip asks what it needs, shows you the
+              change, and one tap puts it on your website. No logins, no&nbsp;menus.
             </p>
           </div>
-          <div className="mt-12">
-            <StylePicker />
+          <div className="mt-12 grid gap-6 md:grid-cols-2 md:items-start">
+            {CLIP_SHOTS.map((shot) => (
+              <Image
+                key={shot.src}
+                src={shot.src}
+                width={shot.width}
+                height={shot.height}
+                alt={shot.alt}
+                sizes="(min-width: 1024px) 31rem, (min-width: 768px) 46vw, 100vw"
+                className="h-auto w-full rounded-2xl shadow-2xl shadow-ink/25 ring-1 ring-ink/10"
+              />
+            ))}
+          </div>
+          <div className="mt-14 text-center">
+            <ScrollToBookingButton className={BUTTON}>{BUTTON_LABEL}</ScrollToBookingButton>
           </div>
         </div>
       </section>
 
       {/* What you get */}
-      <section className="bg-vellum-deep px-6 py-20 sm:py-28">
+      <section className="px-6 py-20 sm:py-28">
         <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_1.1fr] md:items-center">
           <div>
-            <h2 className={h2}>What you get in 3 business&nbsp;days</h2>
+            <h2 className={h2}>What you get in 72&nbsp;hours</h2>
             <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
               Not a sketch or a sample page. A real, working website with your
               parish&rsquo;s information, live at a private link you can share
@@ -212,19 +216,6 @@ export default function FreeWebsiteContent() {
         </div>
       </section>
 
-      {/* How it works: gold line draws down as they scroll */}
-      <section className="px-6 py-20 sm:py-28">
-        <div className="mx-auto max-w-5xl">
-          <h2 className={`text-center ${h2}`}>How it&nbsp;works</h2>
-          <div className="mx-auto mt-16 max-w-2xl sm:mt-20">
-            <StoryRail steps={STEPS} />
-          </div>
-          <div className="mt-16 text-center sm:mt-20">
-            <ScrollToBookingButton className={BUTTON}>{BUTTON_LABEL}</ScrollToBookingButton>
-          </div>
-        </div>
-      </section>
-
       {/* The form */}
       <section id="book" className="scroll-mt-16 bg-vellum-deep px-6 py-20 sm:py-28">
         <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-[0.9fr_1.1fr] md:items-center">
@@ -235,7 +226,7 @@ export default function FreeWebsiteContent() {
               can tell us anything you&rsquo;d like&nbsp;changed.
             </p>
             <ul className="mx-auto mt-8 max-w-sm space-y-3 text-left text-lg md:mx-0">
-              {["Delivered in 3 business days", "A live site you can click through", "Your current site stays untouched"].map((p) => (
+              {["Delivered in 72 hours", "A live site you can click through", "Your current site stays untouched"].map((p) => (
                 <li key={p} className="flex items-center gap-3">
                   <Check className="h-5 w-5 shrink-0 text-emerald-600" strokeWidth={3} aria-hidden="true" />
                   {p}
@@ -280,7 +271,7 @@ export default function FreeWebsiteContent() {
       <section className="bg-ink px-6 py-20 text-center text-vellum sm:py-24">
         <div className="mx-auto max-w-2xl">
           <h2 className={h2}>Your parish deserves a website as welcoming as your&nbsp;people</h2>
-          <p className="mt-5 text-lg text-vellum/75">Free, live, and in your inbox in 3 business&nbsp;days.</p>
+          <p className="mt-5 text-lg text-vellum/75">Free, live, and in your inbox in 72&nbsp;hours. Then it keeps itself&nbsp;current.</p>
           <div className="mt-8">
             <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
           </div>

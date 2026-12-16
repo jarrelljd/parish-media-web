@@ -19,8 +19,10 @@ export async function generateMetadata({
   const r = getReview(slug);
   if (!r) return {};
   return {
-    title: `${r.season}: ${r.parish} | Parish Media Company`,
-    description: `Prepared for ${r.preparedFor}.`,
+    title: r.proposal
+      ? `${r.proposal.title} | Parish Media Company`
+      : `${r.season}: ${r.parish} | Parish Media Company`,
+    description: `Prepared for ${r.proposal?.preparedFor ?? r.preparedFor}.`,
     robots: { index: false, follow: false },
   };
 }

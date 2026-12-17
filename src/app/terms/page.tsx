@@ -13,7 +13,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="December 7, 2026"
+      updated="December 17, 2026"
       intro={
         <p>
           These terms govern your use of parishmediacompany.com and any resources or
@@ -72,6 +72,20 @@ export default function TermsPage() {
               When you send us information, logos, photos, or other materials, you confirm
               you have the right to share them and give us permission to use them to
               respond to your request and provide our&nbsp;services.
+            </p>
+          ),
+        },
+        {
+          heading: "Text messages",
+          body: (
+            <p>
+              When you give us your mobile number on one of our forms, you agree that
+              Parish Media Company may call or text you about your request, such as
+              scheduling a call or following up on your scorecard or free website. Message
+              frequency varies. Message and data rates may apply. Reply STOP to opt out at
+              any time, or HELP for help. Carriers are not liable for delayed or
+              undelivered messages. See our <Link href="/privacy">Privacy Policy</Link>{" "}
+              for how we handle your&nbsp;information.
             </p>
           ),
         },

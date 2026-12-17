@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import SendingOverlay from "@/components/SendingOverlay";
+import FormConsent from "@/components/FormConsent";
 import { submitEbookRequest, type EbookRequestState } from "@/app/actions";
 import { trackLead, trackSignup } from "@/lib/pixel";
 import { LEAD_NAME_KEY } from "@/components/LetterGreeting";
@@ -258,6 +259,7 @@ export default function FreeGuideForm() {
           "Send Me the Free Digital Copy"
         )}
       </button>
+      <FormConsent />
     </form>
     </>
   );

@@ -10,6 +10,7 @@ import {
 } from "@/app/actions";
 import { buttonArrow, buttonClass } from "@/components/buttonStyles";
 import SendingOverlay from "@/components/SendingOverlay";
+import FormConsent from "@/components/FormConsent";
 import {
   SCORECARD_RESULT_KEY,
   ScoreHero,
@@ -679,10 +680,7 @@ function OptInForm({
             </>
           )}
         </button>
-        <p className="text-pretty text-center text-xs leading-relaxed text-navy/55">
-          We&rsquo;ll use your information only to send your scorecard and
-          follow up about your parish&rsquo;s&nbsp;results.
-        </p>
+        <FormConsent />
       </form>
     </>
   );

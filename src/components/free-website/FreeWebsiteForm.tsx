@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Check } from "lucide-react";
+import FormConsent from "@/components/FormConsent";
 import { submitFreeWebsiteRequest, type FreeWebsiteState } from "@/app/actions";
 import { trackLead, trackSignup } from "@/lib/pixel";
 import { SITE_STYLES, STYLE_OUR_PICK, formatDeliveryDate, greetingName } from "@/data/freeWebsite";
@@ -170,7 +171,7 @@ export default function FreeWebsiteForm() {
           className={INPUT}
         />
         <p id="fw-phone-note" className="mt-2 text-sm text-navy/60">
-          In case we have questions about your&nbsp;site.
+          We&rsquo;ll text or call when your site is ready, or if we have&nbsp;questions.
         </p>
       </div>
 
@@ -403,6 +404,7 @@ export default function FreeWebsiteForm() {
           "Redesign My Parish Website"
         )}
       </button>
+      <FormConsent />
     </form>
   );
 }

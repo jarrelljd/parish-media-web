@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 7, 2026"
+      updated="December 17, 2026"
       intro={
         <p>
           Parish Media Company (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;)
@@ -57,6 +57,7 @@ export default function PrivacyPage() {
               <li>To respond to your requests and deliver the resources or services you ask&nbsp;for.</li>
               <li>To process payments, send receipts and invoices, and prevent&nbsp;fraud.</li>
               <li>To schedule and prepare for meetings you book with&nbsp;us.</li>
+              <li>To call or text you about your request, if you give us your phone&nbsp;number.</li>
               <li>To send you follow-up information related to your request. You can opt out at any&nbsp;time.</li>
               <li>To measure and improve our website and&nbsp;advertising.</li>
               <li>To protect our site and comply with legal&nbsp;obligations.</li>
@@ -78,6 +79,7 @@ export default function PrivacyPage() {
                 <li><strong>Email delivery:</strong> Resend and Google Workspace, which send and receive our&nbsp;email.</li>
                 <li><strong>Scheduling:</strong> Calendly, which handles meeting&nbsp;bookings.</li>
                 <li><strong>Workflow automation:</strong> Zapier, which routes form submissions to our&nbsp;team.</li>
+                <li><strong>CRM and messaging:</strong> HighLevel (LeadConnector), which stores contact details and sends our calls, texts, and&nbsp;emails.</li>
                 <li><strong>Advertising and measurement:</strong> Meta Platforms (Facebook and&nbsp;Instagram).</li>
               </ul>
               <p>
@@ -95,6 +97,19 @@ export default function PrivacyPage() {
                 or&nbsp;others.
               </p>
             </>
+          ),
+        },
+        {
+          heading: "Text messages",
+          body: (
+            <p>
+              If you give us your mobile number, we may call or text you about your
+              request. No mobile information will be shared with third parties or
+              affiliates for marketing or promotional purposes. Text message opt-in data
+              and consent will not be shared with any third parties. Message frequency
+              varies, and message and data rates may apply. Reply STOP to any text to stop
+              receiving them, or HELP for&nbsp;help.
+            </p>
           ),
         },
         {

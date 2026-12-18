@@ -108,7 +108,7 @@ export default function FreeWebsiteForm() {
           <p className="mx-auto mt-3 max-w-md text-pretty text-lg leading-relaxed text-navy/75">
             Your new website will be in your inbox
             {when ? <> by <span className="font-semibold text-navy">{when}</span></> : <> within 72&nbsp;hours</>}.
-            <span className="mt-2 block text-base text-navy/60">Taking you to book your review&nbsp;meeting&hellip;</span>
+            <span className="mt-2 block text-base text-navy/60">Next, step 2 of 2: book your review&nbsp;meeting&hellip;</span>
           </p>
         )}
       </div>

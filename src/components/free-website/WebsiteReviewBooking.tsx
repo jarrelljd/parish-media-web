@@ -11,6 +11,9 @@ import { BOOKING_PREFILL_KEY, WEBSITE_REVIEW_CALENDLY_URL } from "@/data/booking
 // the seam into the vellum page the way the before/after slider does. Once
 // he books, the card thanks him in place until Calendly redirects to
 // /free-website/booked.
+//
+// Framed as step 2 of 2 on purpose: pastors were landing here and leaving
+// because the call read as optional. Don't say the site depends on booking.
 
 type Prefill = { name?: string; email?: string };
 
@@ -35,7 +38,37 @@ function parse(raw: string): Prefill {
 
 const HERO = "text-balance font-serif text-[2.2rem] font-medium leading-[1.08] text-vellum sm:text-6xl";
 const SUB = "mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80 sm:text-xl";
-const EYEBROW = "text-sm font-semibold uppercase tracking-[0.2em] text-gilt-light";
+
+// Step 1 is always done by the time he gets here; step 2 fills in once he books.
+function Steps({ booked }: { booked: boolean }) {
+  const steps = [
+    { label: "Step 1 of 2 complete", text: "Your site is being\u00a0built", done: true },
+    { label: booked ? "Step 2 of 2 complete" : "Step 2 of 2", text: booked ? "Meeting booked" : "Book your meeting", done: booked },
+  ];
+  return (
+    <ol className="mx-auto grid max-w-xl grid-cols-2 gap-3 text-left motion-safe:animate-fade-up sm:gap-4">
+      {steps.map((s, i) => (
+        <li key={i} aria-current={!s.done ? "step" : undefined}>
+          <span className={`block h-1.5 rounded-full ${s.done ? "bg-gilt-light" : "bg-vellum/20"}`} aria-hidden="true" />
+          <span className="mt-3 flex items-start gap-2.5">
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                s.done ? "bg-gilt-light text-ink" : "text-gilt-light ring-2 ring-inset ring-gilt-light"
+              }`}
+              aria-hidden="true"
+            >
+              {s.done ? <Check className="h-3.5 w-3.5" strokeWidth={3.5} /> : i + 1}
+            </span>
+            <span>
+              <span className="block text-sm font-semibold leading-6 text-gilt-light">{s.label}</span>
+              <span className="block text-base leading-snug text-vellum sm:text-lg">{s.text}</span>
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function WebsiteReviewBooking() {
   const raw = useSyncExternalStore(noSubscribe, readPrefill, () => null);
@@ -54,13 +87,16 @@ export default function WebsiteReviewBooking() {
     <section className="pb-16 sm:pb-20">
       <div className="bg-ink px-6 pt-14 sm:pt-20">
         <div className="mx-auto max-w-3xl text-center">
-          <p className={`${EYEBROW} motion-safe:animate-fade-up`}>Your request is in</p>
-          <h1 className={`mt-4 ${HERO} motion-safe:animate-fade-up`} style={{ animationDelay: "120ms" }}>
-            We&rsquo;re building your site,&nbsp;Father
+          <Steps booked={booked} />
+          <h1 className={`mt-10 sm:mt-12 ${HERO} motion-safe:animate-fade-up`} style={{ animationDelay: "120ms" }}>
+            {booked ? <>You&rsquo;re all set,&nbsp;Father</> : <>Book your review&nbsp;meeting</>}
           </h1>
           <p className={`${SUB} motion-safe:animate-fade-up`} style={{ animationDelay: "240ms" }}>
-            Pick a time to review it together. It&rsquo;ll be in your inbox
-            before we&nbsp;meet.
+            {booked ? (
+              <>We look forward to reviewing your site with&nbsp;you.</>
+            ) : (
+              <>So we can go over your new site&nbsp;together.</>
+            )}
           </p>
         </div>
       </div>

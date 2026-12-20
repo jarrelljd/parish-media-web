@@ -10,8 +10,12 @@ export const metadata: Metadata = {
 
 export default function ScorecardSummaryPage() {
   return (
-    <main className="flex flex-1 flex-col bg-vellum text-ink">
-      <ScorecardSummary />
-    </main>
+    <>
+      {/* Same 90% scale as /free-website/book. */}
+      <style>{`html{font-size:90%}`}</style>
+      <main className="flex flex-1 flex-col bg-vellum text-ink">
+        <ScorecardSummary />
+      </main>
+    </>
   );
 }

@@ -6,13 +6,13 @@ const columns = [
     title: "Services",
     links: [
       { href: "/parish", label: "Social Media" },
+      { href: "/free-website", label: "Free Website Redesign" },
       { href: "/results", label: "Results" },
     ],
   },
   {
     title: "Resources",
     links: [
-      { href: "/free-website", label: "Free Website Redesign" },
       { href: "/free-guide", label: "The Book" },
       { href: "/house-of-studies", label: "House of Studies" },
       { href: "/scorecard", label: "Social Media Scorecard" },

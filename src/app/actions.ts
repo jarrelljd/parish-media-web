@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { NO_QUALIFYING_ROLE, freeGuideRoles } from "@/data/freeGuideRoles";
 import { STYLE_VALUES, deliveryDate } from "@/data/freeWebsite";
 import { createFreeWebsiteRow } from "@/lib/notionFreeWebsite";
+import { addOptInNote } from "@/lib/ghlNote";
 import { lookupCityPopulation } from "@/lib/cityPopulation";
 import { greetingFor } from "@/lib/greeting";
 import {
@@ -250,6 +251,12 @@ export async function submitEbookRequest(
   }
 
   const headersList = await headers();
+  addOptInNote(email, "Opted in: Free Book (Social Media for Catholic Churches)", [
+    `Name: ${name}`,
+    `Role: ${role}`,
+    organization && `Parish: ${organization}${cityState ? ` (${cityState})` : ""}`,
+  ]);
+
   const metaUser = {
     email,
     phone,
@@ -570,6 +577,16 @@ export async function submitScorecardOptIn(
   }
 
   const metaUser = {
+  addOptInNote(email, "Opted in: Social Media Scorecard", [
+    `Score: ${report.score}/100 (${report.band.label})`,
+    doc.problems[0]?.title && `Top problem: ${doc.problems[0].title}`,
+    `Name: ${name}`,
+    `Role: ${role}`,
+    `Parish: ${organization || doc.parish} (${answers.city}, ${answers.state})`,
+    `Weekend attendance: ${answers.attendance}`,
+    `Report: ${pdfUrl}`,
+  ]);
+
     email,
     phone,
     userAgent: headersList.get("user-agent"),
@@ -822,6 +839,16 @@ export async function submitFreeWebsiteRequest(
   const metaUser = {
     email,
     phone: phone || undefined,
+  addOptInNote(email, "Opted in: Free Website Redesign", [
+    `Name: ${name}`,
+    `Role: ${role}`,
+    `Parish: ${organization} (${cityState})`,
+    `Style: ${style}`,
+    !isPastor && `Pastor: ${pastorName} (${pastorEmail})`,
+    `Promised by: ${deliverBy.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" })}`,
+    notionPageId && `Notion: https://www.notion.so/${notionPageId.replace(/-/g, "")}`,
+  ]);
+
     userAgent: headersList.get("user-agent"),
     ipAddress: headersList.get("x-forwarded-for")?.split(",")[0]?.trim(),
   };

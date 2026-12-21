@@ -9,6 +9,15 @@ export const GROWTH_REVIEW_CALENDLY_URL =
 export const WEBSITE_REVIEW_CALENDLY_URL =
   "https://calendly.com/parishmedia/parish-growth-review-clone?hide_event_type_details=1&hide_gdpr_banner=1&text_color=1d1a16&primary_color=1f3263";
 
-// sessionStorage key: the free-website form leaves the pastor's name and
-// email here (not in the URL, so they stay out of analytics and logs) so the booking page's Calendly opens already filled in.
+// What the free-website form leaves for the booking pages.
+export type BookingPrefill = {
+  name?: string;
+  email?: string;
+  role?: string;
+  parish?: string;
+  cityState?: string;
+};
+
+// sessionStorage key for the above (not in our URLs, so it stays out of
+// analytics and logs). /free-website/book fills in Calendly from it.
 export const BOOKING_PREFILL_KEY = "pmc-website-review-prefill";

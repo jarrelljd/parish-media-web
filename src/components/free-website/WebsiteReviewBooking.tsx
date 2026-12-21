@@ -3,7 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Check } from "lucide-react";
 import CalendlyEmbed from "@/components/CalendlyEmbed";
-import { BOOKING_PREFILL_KEY, WEBSITE_REVIEW_CALENDLY_URL } from "@/data/booking";
+import { BOOKING_PREFILL_KEY, WEBSITE_REVIEW_CALENDLY_URL, type BookingPrefill } from "@/data/booking";
 
 // Where FreeWebsiteForm sends a pastor after he requests his site, with
 // Calendly prefilled from what he typed in the form. Same look as the
@@ -14,8 +14,6 @@ import { BOOKING_PREFILL_KEY, WEBSITE_REVIEW_CALENDLY_URL } from "@/data/booking
 //
 // Framed as step 2 of 2 on purpose: pastors were landing here and leaving
 // because the call read as optional. Don't say the site depends on booking.
-
-type Prefill = { name?: string; email?: string };
 
 // The prefill sits in sessionStorage, which only exists in the browser. Read
 // as a string so useSyncExternalStore gets a stable snapshot; null on the server.
@@ -28,7 +26,7 @@ function readPrefill(): string {
 }
 const noSubscribe = () => () => {};
 
-function parse(raw: string): Prefill {
+function parse(raw: string): BookingPrefill {
   try {
     return JSON.parse(raw) ?? {};
   } catch {
@@ -81,6 +79,11 @@ export default function WebsiteReviewBooking() {
     url = WEBSITE_REVIEW_CALENDLY_URL;
     if (prefill.name) url += `&name=${encodeURIComponent(prefill.name)}`;
     if (prefill.email) url += `&email=${encodeURIComponent(prefill.email)}`;
+    // a1 and a2 are the event's questions by position in Calendly: role, then
+    // parish name and city/state. Reordering them there means updating this.
+    if (prefill.role) url += `&a1=${encodeURIComponent(prefill.role)}`;
+    const parish = [prefill.parish, prefill.cityState].filter(Boolean).join(", ");
+    if (parish) url += `&a2=${encodeURIComponent(parish)}`;
   }
 
   return (

@@ -8,7 +8,7 @@ import { submitFreeWebsiteRequest, type FreeWebsiteState } from "@/app/actions";
 import { trackLead, trackSignup } from "@/lib/pixel";
 import { SITE_STYLES, STYLE_OUR_PICK, formatDeliveryDate, greetingName } from "@/data/freeWebsite";
 import { NO_QUALIFYING_ROLE, freeGuideRoles } from "@/data/freeGuideRoles";
-import { BOOKING_PREFILL_KEY } from "@/data/booking";
+import { BOOKING_PREFILL_KEY, type BookingPrefill } from "@/data/booking";
 
 const initialState: FreeWebsiteState = { status: "idle" };
 
@@ -33,6 +33,7 @@ export default function FreeWebsiteForm() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
+  const [organization, setOrganization] = useState("");
   const [cityState, setCityState] = useState("");
   const [style, setStyle] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -72,15 +73,22 @@ export default function FreeWebsiteForm() {
     // pastor books once the site reaches him.
     if (role !== PASTOR_ROLE) return;
     try {
-      sessionStorage.setItem(BOOKING_PREFILL_KEY, JSON.stringify({ name: name.trim(), email: email.trim() }));
+      const prefill: BookingPrefill = {
+        name: name.trim(),
+        email: email.trim(),
+        role,
+        parish: organization.trim(),
+        cityState: cityState.trim(),
+      };
+      sessionStorage.setItem(BOOKING_PREFILL_KEY, JSON.stringify(prefill));
     } catch {
-      // Private mode: Calendly just asks for name and email.
+      // Private mode: Calendly just asks for everything itself.
     }
     const t = setTimeout(() => {
       window.location.href = "/free-website/book";
     }, 1500);
     return () => clearTimeout(t);
-    // Runs once per submission; name and email are read at that moment.
+    // Runs once per submission; the form fields are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status, state.eventId, state.signupEventId, role]);
 
@@ -311,6 +319,8 @@ export default function FreeWebsiteForm() {
               type="text"
               required={showMore}
               placeholder="St. Mary Parish"
+              value={organization}
+              onChange={(e) => setOrganization(e.target.value)}
               className={INPUT}
             />
           </div>

@@ -165,7 +165,7 @@ export default function Home() {
         <section className="border-y border-ink/10 bg-[#fbf8f2] px-6 py-12 lg:px-10 [&_.font-serif]:font-display">
           <div className="mx-auto max-w-6xl">
             <p className="text-center font-display text-xl text-ink/60">
-              Trusted by pastors, bishops, and religious&nbsp;communities
+              Trusted by pastors, bishops, and religious&nbsp;orders
             </p>
             <div className="mt-8">
               <TrustedByMarquee />

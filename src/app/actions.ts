@@ -12,13 +12,14 @@ import { greetingFor } from "@/lib/greeting";
 import {
   choiceLabel,
   parseAnswers,
+  scorecardBookingUrl,
   type ChoiceId,
   type FollowerCount,
 } from "@/lib/scorecard";
 import { getLookup } from "@/lib/parishLookupStore";
 import { profileToText } from "@/lib/parishProfile";
 import { createReportQuery, createShortReportCode } from "@/lib/scorecardLink";
-import { letterGreeting, writeScorecardLetter } from "@/lib/scorecardLetter";
+import { letterGreeting, staffNameFor, writeScorecardLetter } from "@/lib/scorecardLetter";
 import { buildScorecardDoc, coverEmailHtml, docToText } from "@/lib/scorecardReport";
 import { letterPageCount } from "@/lib/scorecardPdf";
 import {
@@ -397,9 +398,10 @@ export async function submitScorecardOptIn(
     return { status: "error", message: "Please enter a valid email address." };
   }
 
-  let answers;
   // Anyone but the pastor vouches that he's on board and says how to reach
-  // him; the Zap copies him on the report email (field ccEmail).
+  // him. The report is then written to the pastor and emailed to him, with
+  // the staff member copied (Zap fields emailTo / ccEmail; Joe, 2026-12-21).
+  // He gets no CRM contact of his own: the lead stays the staff member.
   const isPastor = role === "Pastor";
   const pastorName = isPastor ? "" : String(formData.get("pastorName") ?? "").trim().slice(0, 120);
   const pastorEmail = isPastor ? "" : String(formData.get("pastorEmail") ?? "").trim().slice(0, 200);
@@ -416,6 +418,7 @@ export async function submitScorecardOptIn(
     }
   }
 
+  let answers;
   try {
     answers = parseAnswers(JSON.parse(String(formData.get("answers") ?? "")));
   } catch {
@@ -428,13 +431,20 @@ export async function submitScorecardOptIn(
     };
   }
 
+  // Who the letter and email are written to: the pastor when a staff member
+  // took it for him, else the person who took it.
+  const toPastor = pastorName !== "";
+  const readerName = toPastor ? pastorName : name;
+  const readerRole = toPastor ? "Pastor" : role;
+  const takenBy = toPastor ? staffNameFor(name, role) : undefined;
+
   // Re-score on the server so the numbers Joe sees match the answers.
   const population = lookupCityPopulation(answers.city, answers.state);
-  const greeting = greetingFor(name);
+  const greeting = greetingFor(readerName);
   const doc = buildScorecardDoc(answers, population, {
-    name,
+    name: readerName,
     organization,
-    role,
+    role: readerRole,
     greeting,
   });
   const report = doc.report;
@@ -459,9 +469,9 @@ export async function submitScorecardOptIn(
   // letter on its own if OpenAI is down, so it never blocks the lead.
   // The letter must fit on two pages (plus "What we found"), so each draft is
   // rendered once and trimmed if it runs over.
-  const letterHi = letterGreeting(name, role);
-  const letter = await writeScorecardLetter(doc, answers, profile, { role }, undefined, undefined, (l) =>
-    letterPageCount({ doc, letter: l, greeting: letterHi, isPastor: role === "Pastor" }),
+  const letterHi = letterGreeting(readerName, readerRole);
+  const letter = await writeScorecardLetter(doc, answers, profile, { role: readerRole, takenBy }, undefined, undefined, (l) =>
+    letterPageCount({ doc, letter: l, greeting: letterHi, isPastor: readerRole === "Pastor" }),
   );
 
   const headersList = await headers();
@@ -476,9 +486,10 @@ export async function submitScorecardOptIn(
       .slice(0, 60) || "parish";
   const reportQuery = createReportQuery({
     a: answers,
-    n: name,
+    // The reader, so the rebuilt PDF greets them and books in their name.
+    n: readerName,
     o: organization,
-    r: role,
+    r: readerRole,
     t: Date.now(),
     l: letter,
   });
@@ -529,11 +540,20 @@ export async function submitScorecardOptIn(
     phone,
     role,
     organization,
-    city: answers.city,
-    // Not the pastor: he's copied on the report email. Empty for pastors.
+    // Who the report email goes to. A staff member who named their pastor:
+    // To the pastor, CC the staff member. A pastor: To him, no CC.
     pastorName,
     pastorEmail,
-    ccEmail: pastorEmail,
+    emailTo: toPastor ? pastorEmail : email,
+    ccEmail: toPastor ? email : "",
+    // How the email names the staff member ("Maria"); empty for pastors.
+    takenBy: takenBy ?? "",
+    // The biggest problem as a phrase, lowercase start, no period:
+    // "nothing is regularly inviting new families to Mass".
+    coverLine: letter.cover,
+    // Booking page with the reader's (pastor's) name filled in.
+    bookingUrl: scorecardBookingUrl(readerName),
+    city: answers.city,
     state: answers.state,
     cityPopulation: population ? String(population) : "",
     score: String(report.score),
@@ -549,7 +569,7 @@ export async function submitScorecardOptIn(
     reportPdfLink: pdfUrl,
     reportPdfFilename: `Parish Outreach Scorecard - ${doc.parish}.pdf`,
     emailSubject: `Your Parish Outreach Scorecard: ${doc.parish}`,
-    emailHtml: coverEmailHtml(doc, pdfUrl, letterHi, letter.cover, pastorName),
+    emailHtml: coverEmailHtml(doc, pdfUrl, letterHi, letter.cover, takenBy),
     letterSource: letter.src,
     reportText,
     parishPages,
@@ -570,8 +590,8 @@ export async function submitScorecardOptIn(
           `Parish: ${organization}`,
           `Email: ${email}`,
           `Phone: ${phone}`,
+          ...(pastorName ? [`Report sent to pastor: ${pastorName} (${pastorEmail}), with ${name} copied`] : []),
           `Location: ${answers.city}, ${answers.state}${population ? ` (pop. ${population.toLocaleString("en-US")})` : ""}`,
-          ...(pastorName ? [`Pastor: ${pastorName} (${pastorEmail})`] : []),
           `PDF report: ${pdfUrl}`,
           "",
           "Answers:",
@@ -603,8 +623,8 @@ export async function submitScorecardOptIn(
     doc.problems[0]?.title && `Top problem: ${doc.problems[0].title}`,
     `Name: ${name}`,
     `Role: ${role}`,
-    `Parish: ${organization || doc.parish} (${answers.city}, ${answers.state})`,
     pastorName && `Pastor: ${pastorName} (${pastorEmail})`,
+    `Parish: ${organization || doc.parish} (${answers.city}, ${answers.state})`,
     `Weekend attendance: ${answers.attendance}`,
     `Report: ${pdfUrl}`,
   ]);

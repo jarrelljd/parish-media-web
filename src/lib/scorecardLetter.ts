@@ -89,6 +89,13 @@ export type AnyLetter = ScorecardLetter | LegacyLetter;
 const PRIEST_TITLES = /^(fr|father|rev|reverend|msgr|monsignor)\.?$/i;
 const DEACON_TITLES = /^(deacon|dcn|deac)\.?$/i;
 
+// How to name a staff member in a letter or email to their pastor: the
+// name from their greeting ("Maria", "Deacon Mike"), else their full name.
+export function staffNameFor(name: string, role: string): string {
+  const hi = letterGreeting(name, role);
+  return hi.startsWith("Hi ") && hi !== "Hi Father," ? hi.slice(3, -1) : name.trim() || "Your staff member";
+}
+
 // "Hi Father," / "Hi Fr. John," / "Hi Deacon Mike," / "Hi Maria," per the voice guide.
 export function letterGreeting(name: string, role: string): string {
   const words = name.split(",")[0].trim().split(/\s+/).filter((w) => /\p{L}/u.test(w));
@@ -316,7 +323,7 @@ export function buildLetterFacts(
   doc: ScorecardDoc,
   a: ScorecardAnswers,
   profile: ParishProfile | null,
-  lead: { role: string },
+  lead: { role: string; takenBy?: string },
   now = new Date(),
 ) {
   const o = outreachStatus(a);
@@ -483,6 +490,8 @@ export function buildLetterFacts(
         role: lead.role,
         isPastor,
         refersToPastorAs: isPastor ? "you" : "your pastor (the reader is parish staff, not the pastor)",
+        // Set when a staff member took it and the letter goes to the pastor.
+        takenBy: lead.takenBy ?? null,
       },
       parish: doc.parish === "Your parish" ? null : doc.parish,
       city: `${a.city}, ${a.state}`,
@@ -538,7 +547,7 @@ HOW THE LETTER IS LAID OUT (code assembles it; you write only the pieces marked 
 Don't write a greeting, a sign-off, a closing, a call to book, or a P.S.
 
 WHAT YOU WRITE
-- "intro" (exactly 3 sentences, nothing else). Thank them for taking the Parish Outreach Scorecard. Then say plainly what we did:
+- "intro" (exactly 3 sentences, nothing else). Thank them for taking the Parish Outreach Scorecard. If reader.takenBy is set, the pastor did not take it himself: takenBy (a staff member) took it for the parish and asked us to send him the results. Then the first sentence says that instead, by name, e.g. "Maria took the Parish Outreach Scorecard for the parish and asked me to send you what we found." Then say plainly what we did:
    - If weLookedUpTheirPages is true: we read through their answers, and we also went ahead and looked up the parish's own pages (name exactly the ones in pagesWeLookedAt, e.g. "your website, Facebook page, and Instagram") and went through their recent posts. Say this in plain words like "looked up" or "went through"; never "scraped", "analyzed", "audited", or "data".
    - If it is false: we read through their answers. Don't mention looking up their pages at all (not even that we didn't), and never imply we saw their pages, website, posts, or the Ad Library. Never say you went only by their answers or didn't look anywhere else.
    - End with a short line that leads into the numbered findings, e.g. "Here's what I found, starting with what matters most." or "Here are the ${"{n}"} things I'd focus on." (use the real count in words). If problemsInOrder is empty: "Here's what I found."
@@ -577,6 +586,7 @@ VOICE (Joe's own emails)
 - Low pressure. No urgency or scarcity. No selling.
 - Faith language light and natural; no preaching.
 - If the reader isn't the pastor, refer to the pastor as "your pastor" or "Father", not "you".
+- If reader.takenBy is set, the quiz answers are takenBy's, not the pastor's: credit them to takenBy by name ("Maria mentioned that…") or state them plainly, never "you said" or "you told us".
 - Explain any platform term in one clause the first time.
 
 SOUND LIKE JOE, NOT AI (this matters a lot)
@@ -762,7 +772,7 @@ export async function writeScorecardLetter(
   doc: ScorecardDoc,
   a: ScorecardAnswers,
   profile: ParishProfile | null,
-  lead: { role: string },
+  lead: { role: string; takenBy?: string },
   key = process.env.OPENAI_API_KEY,
   now = new Date(),
   // Renders the letter and returns how many pages it takes (not counting the
@@ -816,6 +826,7 @@ export async function writeScorecardLetter(
   const weak = eng && (eng.band === "low" || eng.band === "underperforming");
   return templateLetter(doc, a, {
     lookedUp: facts.weLookedUpTheirPages,
+    takenBy: lead.takenBy,
     problems,
     start,
     evidence,
@@ -844,6 +855,8 @@ export function templateLetter(
   a: Pick<ScorecardAnswers, "ads" | "nextStep" | "followUp" | "inquirers" | "homilyClips">,
   opts: {
     lookedUp?: boolean;
+    // Staff member who took it for the pastor (the letter's reader).
+    takenBy?: string;
     problems?: LetterProblem[];
     start?: StartStep;
     evidence?: LetterEvidence;
@@ -872,9 +885,13 @@ export function templateLetter(
   return {
     v: 2,
     src: "template",
-    intro: opts.lookedUp
-      ? `Thanks for taking the Parish Outreach Scorecard. I went through your answers, and we also went ahead and looked up the parish’s pages and recent posts. ${lead}`
-      : `Thanks for taking the Parish Outreach Scorecard. I went through your answers. ${lead}`,
+    intro: opts.takenBy
+      ? opts.lookedUp
+        ? `${opts.takenBy} took the Parish Outreach Scorecard for the parish and asked me to send you what we found. I went through the answers, and we also went ahead and looked up the parish’s pages and recent posts. ${lead}`
+        : `${opts.takenBy} took the Parish Outreach Scorecard for the parish and asked me to send you what we found. I went through the answers. ${lead}`
+      : opts.lookedUp
+        ? `Thanks for taking the Parish Outreach Scorecard. I went through your answers, and we also went ahead and looked up the parish’s pages and recent posts. ${lead}`
+        : `Thanks for taking the Parish Outreach Scorecard. I went through your answers. ${lead}`,
     findings,
     working: doc.strengths[0] ?? doc.diagnosis.body,
     next: start.text,

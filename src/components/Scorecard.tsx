@@ -690,8 +690,8 @@ function OptInForm({
 
         <Reveal open={needsPastor && confirmed} className="space-y-4">
           <p className="text-sm leading-relaxed text-navy/70">
-            Great. We&rsquo;ll send a copy to your pastor too, so he can see it
-            and knows it came from&nbsp;you.
+            Great. We&rsquo;ll send the scorecard to your pastor and copy you,
+            so he knows it came from&nbsp;you.
           </p>
           <Field id="sc-pastor-name" label="Pastor’s Name">
             <input

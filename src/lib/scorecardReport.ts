@@ -343,13 +343,14 @@ const esc = (s: string) =>
 // Short cover email for the Zap to send with the letter PDF attached, per
 // the voice guide's sample (a plain personal email, not a branded one).
 // Inline styles only. Links to the letter in case the attachment is lost.
-// ccPastor: set when a staff member took it and the Zap copies their pastor.
+// takenBy: set when a staff member took it for their pastor. The email then
+// goes to the pastor, with the staff member copied (Joe, 2026-12-21).
 export function coverEmailHtml(
   d: ScorecardDoc,
   pdfUrl: string,
   greeting: string,
   topProblem: string,
-  ccPastor = "",
+  takenBy = "",
 ): string {
   const navy = "#1b2a4a";
   const sans = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
@@ -359,10 +360,15 @@ export function coverEmailHtml(
   return `<!doctype html><html><body style="margin:0;padding:24px 16px;background:#ffffff;">
 <div style="max-width:560px;">
 <p style="${p}">${esc(greeting)}</p>
-<p style="${p}">Thank you for taking the Parish Outreach Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
-<p style="${p}">Your score is ${d.report.score} out of 100. The biggest thing holding the parish back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>
-${ccPastor ? `<p style="${p}">As you asked, I&rsquo;ve copied ${esc(ccPastor)} so he can see it too. Thanks for taking the time to do this for the parish.</p>\n` : ""}<p style="${p}">If you&rsquo;d like help putting it into practice, I&rsquo;m happy to go over it with you on a <a href="${esc(SCORECARD_BOOKING_URL)}" style="${a}">free call</a>. No need to make any decisions.</p>
-<p style="${p}">God bless,<br>Joe Jarrell</p>
+${
+  takenBy
+    ? `<p style="${p}">${esc(takenBy)} took the Parish Outreach Scorecard for ${esc(parish)} and asked me to send you the results, so I&rsquo;ve copied ${esc(takenBy)} here. Your letter is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
+<p style="${p}">The parish scored ${d.report.score} out of 100. The biggest thing holding it back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>`
+    : `<p style="${p}">Thank you for taking the Parish Outreach Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
+<p style="${p}">Your score is ${d.report.score} out of 100. The biggest thing holding the parish back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>`
+}
+<p style="${p}">If you&rsquo;d like help putting it into practice, I&rsquo;m happy to go over it with you on a <a href="${esc(SCORECARD_BOOKING_URL)}" style="${a}">free call</a>. No need to make any decisions.</p>
+${takenBy ? `<p style="${p}">${esc(takenBy)}, thank you for taking the time to do this for the parish.</p>\n` : ""}<p style="${p}">God bless,<br>Joe Jarrell</p>
 </div></body></html>`;
 }
 

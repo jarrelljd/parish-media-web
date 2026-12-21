@@ -250,13 +250,13 @@ export async function submitEbookRequest(
     };
   }
 
-  const headersList = await headers();
   addOptInNote(email, "Opted in: Free Book (Social Media for Catholic Churches)", [
     `Name: ${name}`,
     `Role: ${role}`,
     organization && `Parish: ${organization}${cityState ? ` (${cityState})` : ""}`,
   ]);
 
+  const headersList = await headers();
   const metaUser = {
     email,
     phone,
@@ -576,7 +576,6 @@ export async function submitScorecardOptIn(
     };
   }
 
-  const metaUser = {
   addOptInNote(email, "Opted in: Social Media Scorecard", [
     `Score: ${report.score}/100 (${report.band.label})`,
     doc.problems[0]?.title && `Top problem: ${doc.problems[0].title}`,
@@ -587,6 +586,7 @@ export async function submitScorecardOptIn(
     `Report: ${pdfUrl}`,
   ]);
 
+  const metaUser = {
     email,
     phone,
     userAgent: headersList.get("user-agent"),
@@ -835,10 +835,6 @@ export async function submitFreeWebsiteRequest(
     };
   }
 
-  const headersList = await headers();
-  const metaUser = {
-    email,
-    phone: phone || undefined,
   addOptInNote(email, "Opted in: Free Website Redesign", [
     `Name: ${name}`,
     `Role: ${role}`,
@@ -849,6 +845,10 @@ export async function submitFreeWebsiteRequest(
     notionPageId && `Notion: https://www.notion.so/${notionPageId.replace(/-/g, "")}`,
   ]);
 
+  const headersList = await headers();
+  const metaUser = {
+    email,
+    phone: phone || undefined,
     userAgent: headersList.get("user-agent"),
     ipAddress: headersList.get("x-forwarded-for")?.split(",")[0]?.trim(),
   };

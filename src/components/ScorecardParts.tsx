@@ -114,7 +114,7 @@ export function ScoreHero({
     return (
       <div className="overflow-hidden rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-5 py-6 text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-8 sm:py-8">
         <p className="text-sm font-semibold text-gilt-light sm:text-base">
-          Your parish social media score
+          Your parish outreach score
         </p>
         <div className="mt-4 flex items-center gap-5 sm:gap-7">
           <ScoreRing score={report.score} color={tone} small />
@@ -128,6 +128,7 @@ export function ScoreHero({
             <p className="mt-1.5 text-pretty text-sm leading-relaxed text-vellum/75 sm:text-base">
               {report.band.summary}
             </p>
+            <EffortNote report={report} className="mt-2.5 text-sm" />
           </div>
         </div>
         {children}
@@ -137,7 +138,7 @@ export function ScoreHero({
   return (
     <div className="overflow-hidden rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-6 py-10 text-center text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-12 sm:py-12">
       <p className="text-base font-semibold text-gilt-light">
-        Your parish social media score
+        Your parish outreach score
       </p>
       <div className="mt-6 flex justify-center">
         <ScoreRing score={report.score} color={tone} />
@@ -151,8 +152,23 @@ export function ScoreHero({
       <p className="mx-auto mt-3 max-w-lg text-pretty leading-relaxed text-vellum/75">
         {report.band.summary}
       </p>
+      <EffortNote report={report} className="mx-auto mt-3 max-w-lg text-sm" />
       {children}
     </div>
+  );
+}
+
+// Tells a staff member the score isn't a grade on their work (Joe,
+// 2026-12-21). It's true because of the caps: without ongoing ads and a Plan
+// Your Visit step, no amount of posting gets a parish past 45. Not shown to
+// parishes that are already thriving.
+function EffortNote({ report, className }: { report: ScorecardReport; className: string }) {
+  if (report.band.tone === "thriving") return null;
+  return (
+    <p className={`text-pretty leading-relaxed text-vellum/60 ${className}`}>
+      Most of this score comes from what&rsquo;s in place, not how hard anyone
+      is&nbsp;working.
+    </p>
   );
 }
 

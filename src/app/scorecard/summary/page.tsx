@@ -3,7 +3,7 @@ import ScorecardSummary from "@/components/ScorecardSummary";
 
 export const metadata: Metadata = {
   title: "Your Scorecard Is on Its Way | Parish Media Company",
-  description: "Your Parish Social Media Scorecard is on its way. Book a Free Parish Growth Review.",
+  description: "Your Parish Outreach Scorecard is on its way. Book a Free Parish Growth Review.",
   // Post-opt-in page; never meant to be found through search.
   robots: { index: false, follow: false },
 };

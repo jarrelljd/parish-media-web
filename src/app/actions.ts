@@ -334,7 +334,7 @@ export async function submitScheduleEvent({
 
 
 // ---------------------------------------------------------------------------
-// Parish Social Media Scorecard (/scorecard)
+// Parish Outreach Scorecard (/scorecard)
 // ---------------------------------------------------------------------------
 
 // Called once the quiz is finished, so the free score view can mention the
@@ -398,6 +398,24 @@ export async function submitScorecardOptIn(
   }
 
   let answers;
+  // Anyone but the pastor vouches that he's on board and says how to reach
+  // him; the Zap copies him on the report email (field ccEmail).
+  const isPastor = role === "Pastor";
+  const pastorName = isPastor ? "" : String(formData.get("pastorName") ?? "").trim().slice(0, 120);
+  const pastorEmail = isPastor ? "" : String(formData.get("pastorEmail") ?? "").trim().slice(0, 200);
+  if (!isPastor) {
+    if (formData.get("pastorConfirmed") !== "yes") {
+      return { status: "error", message: "Please confirm your pastor is on board with the scorecard." };
+    }
+    if (!pastorName) return { status: "error", message: "Please enter your pastor’s name." };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pastorEmail)) {
+      return { status: "error", message: "Please enter a valid email address for your pastor." };
+    }
+    if (pastorEmail.toLowerCase() === email.toLowerCase()) {
+      return { status: "error", message: "Please enter your pastor’s own email address, not yours." };
+    }
+  }
+
   try {
     answers = parseAnswers(JSON.parse(String(formData.get("answers") ?? "")));
   } catch {
@@ -465,9 +483,9 @@ export async function submitScorecardOptIn(
     l: letter,
   });
   // Permanent link, for anything a person clicks.
-  const pdfUrl = `${proto}://${host}/api/scorecard/report/Parish-Social-Media-Scorecard-${pdfName}.pdf?${reportQuery}`;
+  const pdfUrl = `${proto}://${host}/api/scorecard/report/Parish-Outreach-Scorecard-${pdfName}.pdf?${reportQuery}`;
   // Short link for the Zap's attachment (Zapier won't download a URL this long).
-  const attachUrl = `${proto}://${host}/api/scorecard/report/Parish-Social-Media-Scorecard-${pdfName}-${createShortReportCode(reportQuery)}.pdf`;
+  const attachUrl = `${proto}://${host}/api/scorecard/report/Parish-Outreach-Scorecard-${pdfName}-${createShortReportCode(reportQuery)}.pdf`;
 
   const countLabel = (c: FollowerCount) =>
     typeof c === "number" ? String(c) : c === "none" ? "No account" : "Not sure";
@@ -485,7 +503,6 @@ export async function submitScorecardOptIn(
     monthlyInquirers: label("inquirers"),
     newcomerNextStep: label("nextStep"),
     followUpSpeed: label("followUp"),
-    socialMediaOwner: label("team"),
   };
   const reportText = [
     docToText(doc),
@@ -513,6 +530,10 @@ export async function submitScorecardOptIn(
     role,
     organization,
     city: answers.city,
+    // Not the pastor: he's copied on the report email. Empty for pastors.
+    pastorName,
+    pastorEmail,
+    ccEmail: pastorEmail,
     state: answers.state,
     cityPopulation: population ? String(population) : "",
     score: String(report.score),
@@ -526,9 +547,9 @@ export async function submitScorecardOptIn(
     reportPdfUrl: attachUrl,
     // Permanent link, same PDF (also in the cover email's "open it here").
     reportPdfLink: pdfUrl,
-    reportPdfFilename: `Parish Social Media Scorecard - ${doc.parish}.pdf`,
-    emailSubject: `Your Parish Social Media Scorecard: ${doc.parish}`,
-    emailHtml: coverEmailHtml(doc, pdfUrl, letterHi, letter.cover),
+    reportPdfFilename: `Parish Outreach Scorecard - ${doc.parish}.pdf`,
+    emailSubject: `Your Parish Outreach Scorecard: ${doc.parish}`,
+    emailHtml: coverEmailHtml(doc, pdfUrl, letterHi, letter.cover, pastorName),
     letterSource: letter.src,
     reportText,
     parishPages,
@@ -550,6 +571,7 @@ export async function submitScorecardOptIn(
           `Email: ${email}`,
           `Phone: ${phone}`,
           `Location: ${answers.city}, ${answers.state}${population ? ` (pop. ${population.toLocaleString("en-US")})` : ""}`,
+          ...(pastorName ? [`Pastor: ${pastorName} (${pastorEmail})`] : []),
           `PDF report: ${pdfUrl}`,
           "",
           "Answers:",
@@ -576,12 +598,13 @@ export async function submitScorecardOptIn(
     };
   }
 
-  addOptInNote(email, "Opted in: Social Media Scorecard", [
+  addOptInNote(email, "Opted in: Parish Outreach Scorecard", [
     `Score: ${report.score}/100 (${report.band.label})`,
     doc.problems[0]?.title && `Top problem: ${doc.problems[0].title}`,
     `Name: ${name}`,
     `Role: ${role}`,
     `Parish: ${organization || doc.parish} (${answers.city}, ${answers.state})`,
+    pastorName && `Pastor: ${pastorName} (${pastorEmail})`,
     `Weekend attendance: ${answers.attendance}`,
     `Report: ${pdfUrl}`,
   ]);

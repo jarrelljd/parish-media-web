@@ -7,7 +7,7 @@ import { Check } from "lucide-react";
     continues into Parish Growth within 30 days, the $6,000 is credited
     toward the annual engagement.
   - Parish Growth $30,000/yr. Recommended plan. Monthly reporting, homily
-    clips, flyers, connection posts, 3 campaign types (not giving), and the
+    clips, flyers, story posts, 3 campaign types (not giving), and the
     landing pages and backend automations each campaign needs.
   - Parish Growth and Giving Engine $60,000/yr (formerly Parish Media
     Partnership; Joe flies out with the team). The recurring giving
@@ -44,7 +44,7 @@ const growth = {
     "A year-round system for increasing parish visibility, event participation, volunteer inquiries, and visits without adding work to parish staff.",
   features: [
     "2 homily clips a week, edited and published",
-    "Flyers and connection posts",
+    "Flyers and story posts",
     "12 ad campaigns a year for Plan Your Visit, volunteering, and parish events",
     "Landing pages and follow-up automations built for every campaign",
     "Monthly reports",

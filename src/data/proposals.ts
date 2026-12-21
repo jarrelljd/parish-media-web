@@ -102,7 +102,7 @@ export const proposals: Proposal[] = [
       },
     ],
     weHandle: [
-      "5 posts a week: 2 homily clips, a connection post, an activity post, and a flyer",
+      "5 posts a week: 2 homily clips, a story post, an activity post, and a flyer",
       "Meta ad campaigns and the sign-up pages behind them",
       "Weekly campaign optimization",
       "A monthly report showing what's working and what it costs",

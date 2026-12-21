@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="Parish-Social-Media-Scorecard-${slug}.pdf"`,
+      "Content-Disposition": `inline; filename="Parish-Outreach-Scorecard-${slug}.pdf"`,
       "Cache-Control": "private, max-age=3600",
       "X-Robots-Tag": "noindex",
     },

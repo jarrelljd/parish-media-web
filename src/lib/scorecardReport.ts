@@ -43,7 +43,7 @@ export type ReportProblem = {
 // The core four: what a parish should post every week (Joe, 2026-11-10).
 export const CORE_FOUR = [
   { label: "A homily clip", text: "gives people something for free, so they like the parish." },
-  { label: "A connection post", text: "a story about the pastor, the staff, or the parish, so people know you." },
+  { label: "A story post", text: "about the pastor, the staff, or the parish, so people know you." },
   { label: "A social proof post", text: "photos or video of parish life, so people see others like them already go." },
   { label: "A flyer", text: "the ask. It works because the other three came first." },
 ];
@@ -222,7 +222,7 @@ export function buildScorecardDoc(
       postTypes: CORE_FOUR,
       proof: proof.stJoseph,
       firstStep:
-        `Post the core four every week: one homily clip, one connection post, one social proof post, and one flyer. ${
+        `Post the core four every week: one homily clip, one story post, one social proof post, and one flyer. ${
           noClips ? "Start filming the homily every Sunday, even on a phone and tripod." : a.homilyClips === "occasionally" ? "Film every Sunday homily so a clip goes up every week." : ""
         } If no one on staff can edit video, hire a clipper. Turning homilies into short clips every week is one of the things we handle for parishes.`.replace(/  +/g, " "),
     });
@@ -242,7 +242,7 @@ export function buildScorecardDoc(
       ],
       postTypes: CORE_FOUR,
       proof: nurtureGap ? undefined : proof.stJoseph,
-      firstStep: "Post at least four times a week, one of each of the core four: a homily clip, a connection post, a social proof post, and a flyer.",
+      firstStep: "Post at least four times a week, one of each of the core four: a homily clip, a story post, a social proof post, and a flyer.",
     });
   }
 
@@ -304,7 +304,6 @@ export function buildScorecardDoc(
   if (engagement && engagement.tier !== "low" && engagement.facts[0]?.startsWith("A typical post"))
     strengths.push(`Your followers respond when you post. ${engagement.facts[0]}`);
   if (a.growth === "little" || a.growth === "fast") strengths.push("Your following is growing.");
-  if (a.team === "staff" || a.team === "agency") strengths.push("Someone is paid to own your social media.");
   if (strengths.length === 0)
     strengths.push(
       `${fmt(a.attendance)} people come to Mass at ${parishMid} every weekend. That community is the foundation everything else builds on.`,
@@ -344,7 +343,14 @@ const esc = (s: string) =>
 // Short cover email for the Zap to send with the letter PDF attached, per
 // the voice guide's sample (a plain personal email, not a branded one).
 // Inline styles only. Links to the letter in case the attachment is lost.
-export function coverEmailHtml(d: ScorecardDoc, pdfUrl: string, greeting: string, topProblem: string): string {
+// ccPastor: set when a staff member took it and the Zap copies their pastor.
+export function coverEmailHtml(
+  d: ScorecardDoc,
+  pdfUrl: string,
+  greeting: string,
+  topProblem: string,
+  ccPastor = "",
+): string {
   const navy = "#1b2a4a";
   const sans = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
   const p = `${sans}font-size:16px;line-height:1.6;color:${navy};margin:0 0 16px 0;`;
@@ -353,9 +359,9 @@ export function coverEmailHtml(d: ScorecardDoc, pdfUrl: string, greeting: string
   return `<!doctype html><html><body style="margin:0;padding:24px 16px;background:#ffffff;">
 <div style="max-width:560px;">
 <p style="${p}">${esc(greeting)}</p>
-<p style="${p}">Thank you for taking the Parish Social Media Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
+<p style="${p}">Thank you for taking the Parish Outreach Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
 <p style="${p}">Your score is ${d.report.score} out of 100. The biggest thing holding the parish back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>
-<p style="${p}">If you&rsquo;d like help putting it into practice, I&rsquo;m happy to go over it with you on a <a href="${esc(SCORECARD_BOOKING_URL)}" style="${a}">free call</a>. No need to make any decisions.</p>
+${ccPastor ? `<p style="${p}">As you asked, I&rsquo;ve copied ${esc(ccPastor)} so he can see it too. Thanks for taking the time to do this for the parish.</p>\n` : ""}<p style="${p}">If you&rsquo;d like help putting it into practice, I&rsquo;m happy to go over it with you on a <a href="${esc(SCORECARD_BOOKING_URL)}" style="${a}">free call</a>. No need to make any decisions.</p>
 <p style="${p}">God bless,<br>Joe Jarrell</p>
 </div></body></html>`;
 }

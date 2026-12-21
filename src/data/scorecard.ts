@@ -1,8 +1,10 @@
-// Parish Social Media Scorecard (/scorecard): questions, points, score bands,
+// Parish Outreach Scorecard (/scorecard): questions, points, score bands,
 // and report copy. Scoring logic lives in src/lib/scorecard.ts.
 //
-// Points add up to 100: Reach 30, Engagement 15, Content 15,
-// Newcomer Pipeline 20, Follow-Up 15, Team 5.
+// Points add up to 100: Seen (reach) 30, Noticed (engagement) 15,
+// Trusted (content) 15, Invited (pipeline) 20, Welcomed (follow-up) 20.
+// The "who runs your social media" question (Team, 5) was dropped
+// 2026-12-21 because it graded a person; its 5 points moved to follow-up.
 //
 // Content (15) = frequency 5 + homily clips 7 + main content 3. A feed that's
 // mostly flyers (static event/announcement graphics) is treated as a serious
@@ -37,8 +39,7 @@ export type CategoryId =
   | "engagement"
   | "content"
   | "pipeline"
-  | "followUp"
-  | "team";
+  | "followUp";
 
 export type Choice = { value: string; label: string; points: number };
 
@@ -77,7 +78,7 @@ export const postTypes = [
   },
   {
     value: "connection",
-    label: "Connection posts",
+    label: "Story posts",
     purpose: "help people know the parish",
     examples: "the pastor’s vocation story, his vision for the parish, staff introductions",
   },
@@ -95,7 +96,9 @@ export const postTypes = [
   },
 ] as const;
 
-// Order matters: the five questions at the end (followers, engagement,
+// Order matters: the newcomer questions come first (Joe, 2026-12-21), so
+// the scorecard opens on new families, not on the parish's posts. The five
+// questions at the end (followers, engagement,
 // frequency, main content) can be answered by the parish lookup that starts
 // after the first question (src/lib/parishProfile.ts), so they come last and
 // are skipped when the lookup has the answer. See PAGE_QUESTION_IDS.
@@ -112,44 +115,6 @@ export const questions: Question[] = [
     question:
       "About how many people attend Mass across all your weekend Masses combined?",
     hint: "Include the Saturday vigil. Your most recent October count works.",
-  },
-  {
-    kind: "choice",
-    id: "growth",
-    category: "reach",
-    question: "Compared to a year ago, your follower count is…",
-    choices: [
-      { value: "shrinking", label: "Shrinking", points: 0 },
-      { value: "flat", label: "About the same", points: 0 },
-      { value: "little", label: "Growing a little", points: 5 },
-      { value: "fast", label: "Growing fast", points: 8 },
-      { value: "unsure", label: "I'm not sure", points: 1 },
-    ],
-  },
-  {
-    kind: "choice",
-    id: "ads",
-    category: "reach",
-    question:
-      "Has your parish run paid Facebook or Instagram ads in the last 6 months?",
-    choices: [
-      { value: "none", label: "No", points: 0 },
-      { value: "boosted", label: "We boosted a post or two", points: 1 },
-      { value: "under250", label: "Yes, ongoing, under $250/month", points: 5 },
-      { value: "250-1000", label: "Yes, $250–$1,000/month", points: 8 },
-      { value: "1000+", label: "Yes, more than $1,000/month", points: 10 },
-    ],
-  },
-  {
-    kind: "choice",
-    id: "homilyClips",
-    category: "content",
-    question: "Do you post short clips of your pastor’s homilies?",
-    choices: [
-      { value: "no", label: "No", points: 0 },
-      { value: "occasionally", label: "Occasionally", points: 2 },
-      { value: "regularly", label: "Yes, every week", points: 7 },
-    ],
   },
   {
     kind: "choice",
@@ -188,23 +153,49 @@ export const questions: Question[] = [
     question:
       "When someone new reaches out, how quickly does someone from the parish follow up personally?",
     choices: [
-      { value: "sameDay", label: "The same day", points: 15 },
-      { value: "twoDays", label: "Within 2 days", points: 10 },
-      { value: "week", label: "Within a week", points: 3 },
+      { value: "sameDay", label: "The same day", points: 20 },
+      { value: "twoDays", label: "Within 2 days", points: 13 },
+      { value: "week", label: "Within a week", points: 4 },
       { value: "longer", label: "Longer than a week", points: 0 },
       { value: "noProcess", label: "We don't have a set process", points: 0 },
     ],
   },
   {
     kind: "choice",
-    id: "team",
-    category: "team",
-    question: "Who runs your parish social media?",
+    id: "ads",
+    category: "reach",
+    question:
+      "Has your parish run paid Facebook or Instagram ads in the last 6 months?",
     choices: [
-      { value: "nobody", label: "Nobody, really", points: 0 },
-      { value: "volunteer", label: "A volunteer", points: 1 },
-      { value: "staff", label: "Paid parish staff", points: 3 },
-      { value: "agency", label: "An outside agency or professional", points: 5 },
+      { value: "none", label: "No", points: 0 },
+      { value: "boosted", label: "We boosted a post or two", points: 1 },
+      { value: "under250", label: "Yes, ongoing, under $250/month", points: 5 },
+      { value: "250-1000", label: "Yes, $250–$1,000/month", points: 8 },
+      { value: "1000+", label: "Yes, more than $1,000/month", points: 10 },
+    ],
+  },
+  {
+    kind: "choice",
+    id: "growth",
+    category: "reach",
+    question: "Compared to a year ago, your follower count is…",
+    choices: [
+      { value: "shrinking", label: "Shrinking", points: 0 },
+      { value: "flat", label: "About the same", points: 0 },
+      { value: "little", label: "Growing a little", points: 5 },
+      { value: "fast", label: "Growing fast", points: 8 },
+      { value: "unsure", label: "I'm not sure", points: 1 },
+    ],
+  },
+  {
+    kind: "choice",
+    id: "homilyClips",
+    category: "content",
+    question: "Do you post short clips of your pastor’s homilies?",
+    choices: [
+      { value: "no", label: "No", points: 0 },
+      { value: "occasionally", label: "Occasionally", points: 2 },
+      { value: "regularly", label: "Yes, every week", points: 7 },
     ],
   },
   {
@@ -308,35 +299,32 @@ export const categories: Record<
   CategoryId,
   { label: string; max: number; blurb: string }
 > = {
+  // Labels follow the steps a new family takes (Joe, 2026-12-21): the score
+  // measures how much of the outreach path is in place, not anyone's work.
   reach: {
-    label: "Reach",
+    label: "Seen",
     max: 30,
-    blurb: "How many people in your area actually see your parish.",
+    blurb: "How many families near your parish actually see it.",
   },
   engagement: {
-    label: "Engagement",
+    label: "Noticed",
     max: 15,
-    blurb: "Whether people respond when they see your posts.",
+    blurb: "Whether people stop and respond when they see your posts.",
   },
   content: {
-    label: "Content",
+    label: "Trusted",
     max: 15,
-    blurb: "What you post, how often, and whether it feels personal.",
+    blurb: "Whether your posts give people reasons to like and trust the parish.",
   },
   pipeline: {
-    label: "Newcomer Pipeline",
+    label: "Invited",
     max: 20,
-    blurb: "Whether new people have a clear way to take a first step.",
+    blurb: "Whether new people have a clear, easy first step to take.",
   },
   followUp: {
-    label: "Follow-Up",
-    max: 15,
-    blurb: "What happens after someone new reaches out.",
-  },
-  team: {
-    label: "Team",
-    max: 5,
-    blurb: "Who owns your social media, and whether it gets real time.",
+    label: "Welcomed",
+    max: 20,
+    blurb: "How quickly someone new hears back from a real person.",
   },
 };
 
@@ -346,7 +334,6 @@ export const categoryOrder: CategoryId[] = [
   "content",
   "pipeline",
   "followUp",
-  "team",
 ];
 
 // Score caps (Joe, 2026-11-01): a parish can't score as "doing fine" without
@@ -381,26 +368,29 @@ export const bands: { min: number; label: string; tone: BandTone; summary: strin
     summary:
       "Your outreach system works, but specific gaps are costing you families. Closing them is where your next growth comes from.",
   },
+  // Below 70 the labels name how much of the outreach path is in place
+  // (Joe, 2026-12-21), so a low score reads as missing pieces, not poor work.
+  // The caps keep scoring as strict as before.
   {
     min: 50,
-    label: "Stalled",
+    label: "Mostly in Place",
     tone: "stalled",
     summary:
-      "Your parish is active online, but it isn’t bringing new people to Mass. Effort is going in without a system to turn it into first visits.",
+      "The main pieces are there: an invitation reaching families nearby and a clear first step. A few gaps are keeping more of them from making it to Mass.",
   },
   {
     min: 30,
-    label: "At Risk",
+    label: "Partly in Place",
     tone: "atRisk",
     summary:
-      "Most people near your parish don’t know you’re there or how to take a first step. Without an outreach system, new families aren’t coming.",
+      "Some of the pieces are there, but not the full path yet. Without a steady invitation and an easy first step, most families nearby never hear from you.",
   },
   {
     min: 0,
-    label: "Critical",
+    label: "Just Getting Started",
     tone: "critical",
     summary:
-      "To newcomers in your area, your parish is effectively invisible. Nothing is inviting them in, and there’s no clear way for them to respond.",
+      "Most of the outreach path isn’t built yet, so families nearby rarely see an invitation or an easy way to respond. Each piece you add will make a real difference.",
   },
 ];
 
@@ -422,7 +412,7 @@ export const categoryCopy: Record<
   },
   engagement: {
     status: {
-      low: "Most people who see your posts scroll past without responding.",
+      low: "Few people respond to your posts yet, so Facebook and Instagram show them to fewer people.",
       mid: "Some posts get a response, but most of your followers stay quiet.",
       high: "Your followers respond to what you post, which helps it reach more people.",
     },
@@ -430,7 +420,7 @@ export const categoryCopy: Record<
   },
   content: {
     status: {
-      low: "Your posts read more like a bulletin board than a window into parish life.",
+      low: "Most of your posts are announcements. The posts that build trust, like homily clips and stories, are what make announcements work.",
       mid: "Your content has good moments, but it isn’t consistent or personal enough yet.",
       high: "You post often, and your content shows real people and real parish life.",
     },
@@ -451,14 +441,6 @@ export const categoryCopy: Record<
       high: "New people get a fast, personal response.",
     },
     fix: "Name one person responsible for newcomers and commit to a personal reply the same day. A quick, warm reply is often the difference between a first visit and a stranger who never comes.",
-  },
-  team: {
-    status: {
-      low: "Nobody clearly owns your social media, so it happens when someone has time.",
-      mid: "Someone owns your social media, but it likely competes with many other duties.",
-      high: "Your social media has a clear owner with real time and skill behind it.",
-    },
-    fix: "Give social media a clear owner with paid time for it, even a few hours a week. Volunteer-run pages tend to go quiet when life gets busy.",
   },
 };
 

@@ -131,7 +131,7 @@ export const FINDINGS_CTA = {
 export type StartStep = { step: string; why: string; text: string; feed?: string };
 
 const FEED_FOUR =
-  "one homily clip, one connection post (a story about Father, the staff, or the parish), one social proof post (photos of parish life), and one flyer";
+  "one homily clip, one story post (about Father, the staff, or the parish), one social proof post (photos of parish life), and one flyer";
 // After an ads step: the feed is also what a family checks before they come.
 const FEED_WITH_ADS = `Alongside that, here’s what your feed should look like each week: ${FEED_FOUR}. The first three build goodwill, so when the flyer asks people to come, they say yes. It helps the ads too. A family who sees your invitation will often check your page first, and homilies and photos of parish life tell them they’ll be welcome.`;
 // After the homily clip step: the clip is the first of the four.
@@ -193,15 +193,15 @@ export function whereToStart(
   }
   if (top) {
     return {
-      step: "Post the core four every week on Facebook and Instagram: one homily clip, one connection post, one social proof post, and one flyer.",
+      step: "Post the core four every week on Facebook and Instagram: one homily clip, one story post, one social proof post, and one flyer.",
       why: "The homily clip, the story, and the photos of parish life build the goodwill that makes the flyer (the ask) work.",
-      text: "I’d start by posting the core four every week on Facebook and Instagram: one homily clip, one connection post, one social proof post, and one flyer. The first three build the goodwill that makes the flyer work.",
+      text: "I’d start by posting the core four every week on Facebook and Instagram: one homily clip, one story post, one social proof post, and one flyer. The first three build the goodwill that makes the flyer work.",
     };
   }
   return {
-    step: "Keep posting the core four every week (one homily clip, one connection post, one social proof post, one flyer), and add giving campaigns on social media: a short video about one clear parish need, sent to a simple landing page where people can give.",
+    step: "Keep posting the core four every week (one homily clip, one story post, one social proof post, one flyer), and add giving campaigns on social media: a short video about one clear parish need, sent to a simple landing page where people can give.",
     why: "The parish already has the goodwill and the reach. A giving campaign is the natural next ask, and the core four is what keeps people saying yes.",
-    text: "I’d keep posting the core four every week (one homily clip, one connection post, one social proof post, one flyer), and add giving campaigns on Facebook and Instagram. A short video about one clear parish need, sent to a simple landing page where people can give, is the natural next ask once people know and trust the parish.",
+    text: "I’d keep posting the core four every week (one homily clip, one story post, one social proof post, one flyer), and add giving campaigns on Facebook and Instagram. A short video about one clear parish need, sent to a simple landing page where people can give, is the natural next ask once people know and trust the parish.",
   };
 }
 
@@ -279,7 +279,7 @@ const TYPE_LABEL: Record<PostType, string> = {
 };
 
 const CORE_FOUR_STANDARD =
-  "Every week: one homily clip (gives people something for free, so they like the parish), one connection post (a story about the pastor, the staff, or the parish, so people know you), one social proof post (photos or video of parish life, so people see others like them already go, so they trust you), and one flyer (the ask, which works because the other three came first).";
+  "Every week: one homily clip (gives people something for free, so they like the parish), one story post (about the pastor, the staff, or the parish, so people know you), one social proof post (photos or video of parish life, so people see others like them already go, so they trust you), and one flyer (the ask, which works because the other three came first).";
 
 const DAY = 86_400_000;
 const longDate = (iso: string) =>
@@ -337,7 +337,6 @@ export function buildLetterFacts(
     newPeopleReachingOutPerMonth: choiceLabel("inquirers", a.inquirers),
     nextStepForNewcomers: choiceLabel("nextStep", a.nextStep),
     followUpSpeed: choiceLabel("followUp", a.followUp),
-    whoRunsSocialMedia: choiceLabel("team", a.team),
   };
 
   // The problems the rules picked, in the order the letter must use (up to 3).
@@ -392,7 +391,7 @@ export function buildLetterFacts(
           backTo: longDate(oldest.date),
           weeksCovered: Math.max(1, Math.round(since(oldest) / 7)),
           homilyClipsOrTeachingVideos: n("homily_clip", "value_video"),
-          connectionPosts: n("connection"),
+          storyPosts: n("connection"),
           socialProofPosts: n("activity"),
           flyers: n("flyer"),
           other: last9.length - n("homily_clip", "value_video", "connection", "activity", "flyer"),
@@ -524,7 +523,7 @@ export function buildLetterFacts(
 // Prompt
 // ---------------------------------------------------------------------------
 
-const SYSTEM = `You write parts of a short personal letter from Joe Jarrell, founder of Parish Media Company, to a Catholic parish that just took the Parish Social Media Scorecard. Joe helps parishes reach new families with homily clips, good posts, and Facebook/Instagram ads that invite people to Mass.
+const SYSTEM = `You write parts of a short personal letter from Joe Jarrell, founder of Parish Media Company, to a Catholic parish that just took the Parish Outreach Scorecard. Joe helps parishes reach new families with homily clips, good posts, and Facebook/Instagram ads that invite people to Mass.
 
 The reader is usually the pastor: busy, not technical, careful with parish money, and moved by honesty and trust, not marketing. The letter must read like Joe sat down and wrote it to THIS parish, not like a generated report. Every parish should get a noticeably different letter: use their own posts, dates, numbers, city, and answers.
 
@@ -539,7 +538,7 @@ HOW THE LETTER IS LAID OUT (code assembles it; you write only the pieces marked 
 Don't write a greeting, a sign-off, a closing, a call to book, or a P.S.
 
 WHAT YOU WRITE
-- "intro" (exactly 3 sentences, nothing else). Thank them for taking the Parish Social Media Scorecard. Then say plainly what we did:
+- "intro" (exactly 3 sentences, nothing else). Thank them for taking the Parish Outreach Scorecard. Then say plainly what we did:
    - If weLookedUpTheirPages is true: we read through their answers, and we also went ahead and looked up the parish's own pages (name exactly the ones in pagesWeLookedAt, e.g. "your website, Facebook page, and Instagram") and went through their recent posts. Say this in plain words like "looked up" or "went through"; never "scraped", "analyzed", "audited", or "data".
    - If it is false: we read through their answers. Don't mention looking up their pages at all (not even that we didn't), and never imply we saw their pages, website, posts, or the Ad Library. Never say you went only by their answers or didn't look anywhere else.
    - End with a short line that leads into the numbered findings, e.g. "Here's what I found, starting with what matters most." or "Here are the ${"{n}"} things I'd focus on." (use the real count in words). If problemsInOrder is empty: "Here's what I found."
@@ -574,6 +573,7 @@ VOICE (Joe's own emails)
 - Short, warm, plain, practical. Sentences of 10 to 20 words, written the way he'd talk on a call. Contractions everywhere.
 - Speak as "I" for recommendations ("I'd recommend", "My guess is", "I think") and "we" for what Parish Media Company saw or does.
 - Honest and direct about the problem, but kind. Never criticize their staff, volunteers, or current vendor.
+- Frame every problem as a piece of the outreach path that isn't in place yet, never as work done poorly or a sign someone isn't trying. The reader is often the person who does the posting, and the pastor may be copied.
 - Low pressure. No urgency or scarcity. No selling.
 - Faith language light and natural; no preaching.
 - If the reader isn't the pastor, refer to the pastor as "your pastor" or "Father", not "you".
@@ -873,8 +873,8 @@ export function templateLetter(
     v: 2,
     src: "template",
     intro: opts.lookedUp
-      ? `Thanks for taking the Parish Social Media Scorecard. I went through your answers, and we also went ahead and looked up the parish’s pages and recent posts. ${lead}`
-      : `Thanks for taking the Parish Social Media Scorecard. I went through your answers. ${lead}`,
+      ? `Thanks for taking the Parish Outreach Scorecard. I went through your answers, and we also went ahead and looked up the parish’s pages and recent posts. ${lead}`
+      : `Thanks for taking the Parish Outreach Scorecard. I went through your answers. ${lead}`,
     findings,
     working: doc.strengths[0] ?? doc.diagnosis.body,
     next: start.text,

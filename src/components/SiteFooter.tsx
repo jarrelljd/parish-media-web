@@ -15,7 +15,7 @@ const columns = [
     links: [
       { href: "/free-guide", label: "The Book" },
       { href: "/house-of-studies", label: "House of Studies" },
-      { href: "/scorecard", label: "Social Media Scorecard" },
+      { href: "/scorecard", label: "Parish Outreach Scorecard" },
     ],
   },
   {

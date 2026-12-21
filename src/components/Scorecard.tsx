@@ -34,6 +34,7 @@ type Phase = "quiz" | "lookup" | "calculating" | "results";
 // How long the quiz waits on the parish lookup before asking the page
 // questions itself.
 const LOOKUP_WAIT_MS = 45_000;
+const PASTOR_ROLE = "Pastor";
 const isPageQuestion = (id: string) => (PAGE_QUESTION_IDS as readonly string[]).includes(id);
 
 const inputClass =
@@ -465,7 +466,7 @@ function QuizCard({
 // page (/scorecard/summary). The full report itself goes out by email.
 // ---------------------------------------------------------------------------
 
-function Results({ report, answers }: { report: ScorecardReport; answers: ScorecardAnswers }) {
+export function Results({ report, answers }: { report: ScorecardReport; answers: ScorecardAnswers }) {
   // Bring the results to the top of the screen so the score and the start
   // of the opt-in form are in view.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -500,7 +501,14 @@ function OptInForm({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [organization, setOrganization] = useState(answers.parish ?? "");
+  const [confirmed, setConfirmed] = useState(false);
+  const [pastorName, setPastorName] = useState("");
+  const [pastorEmail, setPastorEmail] = useState("");
   const ineligible = role === NO_QUALIFYING_ROLE;
+  // Anyone but the pastor vouches that he's on board, then tells us how to
+  // reach him: his copy of the report goes to him too (same idea as the
+  // free website form).
+  const needsPastor = role !== "" && role !== PASTOR_ROLE && !ineligible;
   const answersJson = useMemo(() => JSON.stringify(answers), [answers]);
   const done = state.status === "success";
   // Fades the sending screen out just before we leave for the summary page.
@@ -607,7 +615,7 @@ function OptInForm({
             className={inputClass}
           />
         </Field>
-        <Field id="sc-phone" label="Phone Number">
+        <Field id="sc-phone" label="Cell Phone">
           <input
             id="sc-phone"
             name="phone"
@@ -617,8 +625,12 @@ function OptInForm({
             pattern="^(?:\D*\d){10,}\D*$"
             title="Please enter a valid phone number (at least 10 digits)"
             placeholder="(555) 123-4567"
+            aria-describedby="sc-phone-note"
             className={inputClass}
           />
+          <p id="sc-phone-note" className="mt-2 text-sm text-navy/60">
+            We&rsquo;ll text or call if we have questions about your&nbsp;scorecard.
+          </p>
         </Field>
         <Field id="sc-org" label="Name of Parish">
           <input
@@ -657,6 +669,60 @@ function OptInForm({
           )}
         </Field>
 
+        <Reveal open={needsPastor}>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-gold/10 px-4 py-4 text-sm leading-relaxed text-navy">
+            <input
+              type="checkbox"
+              name="pastorConfirmed"
+              value="yes"
+              required={needsPastor}
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              tabIndex={needsPastor ? 0 : -1}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-navy"
+            />
+            <span>
+              Our pastor is on board with this scorecard, and bringing in new
+              families matters to&nbsp;him.
+            </span>
+          </label>
+        </Reveal>
+
+        <Reveal open={needsPastor && confirmed} className="space-y-4">
+          <p className="text-sm leading-relaxed text-navy/70">
+            Great. We&rsquo;ll send a copy to your pastor too, so he can see it
+            and knows it came from&nbsp;you.
+          </p>
+          <Field id="sc-pastor-name" label="Pastor’s Name">
+            <input
+              id="sc-pastor-name"
+              name="pastorName"
+              type="text"
+              required={needsPastor && confirmed}
+              tabIndex={needsPastor && confirmed ? 0 : -1}
+              placeholder="Fr. Michael Smith"
+              value={pastorName}
+              onChange={(e) => setPastorName(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field id="sc-pastor-email" label="Pastor’s Email">
+            <input
+              id="sc-pastor-email"
+              name="pastorEmail"
+              type="email"
+              required={needsPastor && confirmed}
+              tabIndex={needsPastor && confirmed ? 0 : -1}
+              pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+              title="Please enter your pastor's email address"
+              placeholder="pastor@yourparish.org"
+              value={pastorEmail}
+              onChange={(e) => setPastorEmail(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+        </Reveal>
+
         <button
           type="submit"
           disabled={pending || done || ineligible}
@@ -683,6 +749,19 @@ function OptInForm({
         <FormConsent />
       </form>
     </>
+  );
+}
+
+// Slides a block open or shut (same animation as the free website form).
+function Reveal({ open, className = "", children }: { open: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <div
+      className={`grid overflow-hidden transition-all duration-500 ease-out motion-reduce:transition-none ${
+        open ? "grid-rows-[1fr] opacity-100" : "!mt-0 grid-rows-[0fr] opacity-0"
+      }`}
+    >
+      <div className={`min-h-0 ${className}`}>{children}</div>
+    </div>
   );
 }
 

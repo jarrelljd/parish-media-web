@@ -96,7 +96,7 @@ const testimonials = [
 
 const resources = [
   { title: "The Book", sub: "Social Media for Catholic Churches", body: "Our playbook for reaching new families online, free for parish leaders.", href: "/free-guide" },
-  { title: "The Scorecard", sub: "Parish Social Media Scorecard", body: "Answer 14 quick questions and get a free score out of 100 for how well your parish reaches new people.", href: "/scorecard" },
+  { title: "The Scorecard", sub: "Parish Outreach Scorecard", body: "Answer a few quick questions and get a free score out of 100 for how well your parish reaches new families.", href: "/scorecard" },
   { title: "House of Studies", sub: "Free training for parish staff", body: "Books, video tutorials, and step-by-step guides for growing your parish, diocese, or religious order.", href: "/house-of-studies" },
 ];
 

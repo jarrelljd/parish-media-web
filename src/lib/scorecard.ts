@@ -1,4 +1,4 @@
-// Scoring + report builder for the Parish Social Media Scorecard.
+// Scoring + report builder for the Parish Outreach Scorecard.
 // Pure functions, shared by the browser (instant score) and the server
 // (re-scores the submitted answers so the lead email can't be spoofed).
 // All points, bands, and copy live in src/data/scorecard.ts.
@@ -50,12 +50,13 @@ export type ScorecardAnswers = {
   inquirers: string;
   nextStep: string;
   followUp: string;
-  team: string;
+  // Dropped from the quiz 2026-12-21; old report links still carry it.
+  team?: string;
 };
 
 export type ChoiceId = Exclude<
   keyof ScorecardAnswers,
-  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers"
+  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers" | "team"
 >;
 
 const choiceQuestions = questions.filter(
@@ -121,7 +122,6 @@ export function scoreAnswers(a: ScorecardAnswers) {
       choicePoints("mainContent", a.mainContent),
     pipeline: choicePoints("inquirers", a.inquirers) + choicePoints("nextStep", a.nextStep),
     followUp: choicePoints("followUp", a.followUp),
-    team: choicePoints("team", a.team),
   };
 
   const rawTotal = Math.round(categoryOrder.reduce((sum, id) => sum + byCategory[id], 0));
@@ -282,17 +282,6 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
           longer: "It often takes more than a week for a newcomer to hear back.",
           noProcess: "There’s no set process for following up with newcomers.",
         }[a.followUp] ?? "",
-      );
-      break;
-    }
-    case "team": {
-      lines.push(
-        {
-          nobody: "Nobody really owns your social media.",
-          volunteer: "A volunteer runs your social media.",
-          staff: "Paid parish staff run your social media.",
-          agency: "A professional runs your social media.",
-        }[a.team] ?? "",
       );
       break;
     }

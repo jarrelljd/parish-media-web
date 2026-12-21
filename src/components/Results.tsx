@@ -408,10 +408,10 @@ export default function Results() {
       <section className="bg-ink px-6 py-20 text-center sm:py-28">
         <div className="mx-auto max-w-3xl">
           <h2 className="text-balance font-serif text-4xl font-medium leading-[1.08] text-vellum sm:text-5xl">
-            How is your parish doing&nbsp;online?
+            How well is your parish reaching new&nbsp;families?
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80">
-            Take the free Parish Social Media Scorecard. In about 3 minutes,
+            Take the free Parish Outreach Scorecard. In about 3 minutes,
             you&rsquo;ll get your parish&rsquo;s score out of 100 and where
             to&nbsp;start.
           </p>

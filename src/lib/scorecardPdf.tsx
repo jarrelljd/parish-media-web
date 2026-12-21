@@ -363,7 +363,7 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
   const recipient = [doc.preparedFor, doc.parish === "Your parish" ? "" : doc.parish, doc.location].filter(Boolean);
   const closing = fixedClosing(parishName, isPastor);
   return (
-    <Document title={`A letter for ${parishName}`} author="Joe Jarrell, Parish Media Company" subject="Parish Social Media Scorecard">
+    <Document title={`A letter for ${parishName}`} author="Joe Jarrell, Parish Media Company" subject="Parish Outreach Scorecard">
       <Page size="LETTER" style={s.page}>
         <PageChrome />
         <Letterhead />
@@ -377,7 +377,7 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
         <View style={s.reLine}>
           <Text style={{ fontWeight: 700, width: 30 }}>Re:</Text>
           <Text>
-            Your Parish Social Media Scorecard:{" "}
+            Your Parish Outreach Scorecard:{" "}
             <Text style={{ fontWeight: 700, textDecoration: "underline" }}>{doc.report.score} out of 100</Text>
           </Text>
         </View>

@@ -25,7 +25,7 @@ import {
   type ScorecardReport,
 } from "@/lib/scorecard";
 import { PAGE_QUESTION_IDS, US_STATES, questions, type Question } from "@/data/scorecard";
-import { checkParishLookup, startParishLookup } from "@/app/scorecardLookup";
+import { checkParishLookup, retryLookupWithEmail, startParishLookup } from "@/app/scorecardLookup";
 import { NO_QUALIFYING_ROLE, freeGuideRoles } from "@/data/freeGuideRoles";
 
 type Draft = Partial<ScorecardAnswers>;
@@ -612,6 +612,13 @@ function OptInForm({
             placeholder="name@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => {
+              // A parish email can find the parish's pages when the quiz's
+              // lookup couldn't. The server decides whether to try.
+              if (answers.lookupId && answers.parish && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+                retryLookupWithEmail(answers.lookupId, email.trim(), answers.parish, answers.city, answers.state).catch(() => {});
+              }
+            }}
             className={inputClass}
           />
         </Field>

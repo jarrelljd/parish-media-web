@@ -452,9 +452,10 @@ export async function submitScorecardOptIn(
   // What the parish lookup found on their pages (when it ran and finished).
   // Answers stay exactly as the quiz sent them, so the score here matches
   // the one they saw; the lookup feeds the letter and Joe's notification.
-  // The quiz usually waits for it already; give a straggler a few seconds.
+  // The quiz usually waits for it already; give a straggler (or the retry
+  // with their parish email, started when they typed it) up to 25 seconds.
   let lookup = answers.lookupId ? getLookup(answers.lookupId) : undefined;
-  for (let i = 0; i < 12 && lookup?.status === "pending"; i++) {
+  for (let i = 0; i < 25 && lookup?.status === "pending"; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     lookup = getLookup(answers.lookupId!);
   }

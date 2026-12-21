@@ -70,6 +70,18 @@ export function finishLookup(id: string, profile: ParishProfile | null) {
   lookups.set(id, profile ? { status: "done", startedAt: e.startedAt, key: e.key, profile } : { status: "failed", startedAt: e.startedAt, key: e.key });
 }
 
+// One more try for a lookup that found no Facebook or Instagram, now with
+// the person's parish email (Joe, 2026-12-21). Once per lookup.
+const retried = new Set<string>();
+export function reserveRetry(id: string): boolean {
+  const e = lookups.get(id);
+  if (!e || e.status === "pending" || retried.has(id)) return false;
+  if (e.status === "done" && (e.profile.facebook || e.profile.instagram)) return false;
+  retried.add(id);
+  lookups.set(id, { status: "pending", startedAt: e.startedAt, key: e.key });
+  return true;
+}
+
 export function getLookup(id: string): LookupEntry | undefined {
   return lookups.get(id);
 }

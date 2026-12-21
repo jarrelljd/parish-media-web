@@ -13,7 +13,7 @@
 // Rulebook (Joe-approved, 2026-11-08). Here we only collect facts and fill
 // the quiz answers we no longer need to ask.
 
-import { apifySearch, findParishPages, type ParishPages } from "@/lib/parishFinder";
+import { apifySearch, cityParts, findParishPages, type ParishPages } from "@/lib/parishFinder";
 import type { FollowerCount } from "@/lib/scorecard";
 
 export type PostType = "homily_clip" | "value_video" | "activity" | "connection" | "flyer" | "filler";
@@ -204,7 +204,7 @@ export async function buildParishProfile(
   let facebook: ParishProfile["facebook"] = null;
   if (fb && fbUrl) {
     const address = fb.page?.address ?? null;
-    const inCity = !!address && ` ${norm(address)} `.includes(` ${norm(input.city)} `);
+    const inCity = !!address && cityParts(input.city).some((c) => ` ${norm(address)} `.includes(` ${c} `));
     const sure = pages.facebook?.confidence === "confirmed" || inCity;
     if (sure) {
       facebook = {

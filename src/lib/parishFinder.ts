@@ -4,7 +4,10 @@
 //
 // Order:
 //   1. The email domain, when it isn't a free email provider or a diocese.
-//   2. Otherwise, the top Google results for "<parish> <city> <state>".
+//   2. Otherwise, the top Google results for "<parish> <city> <state>", and
+//      when those don't turn up the parish's site, a second search with
+//      "Catholic church" added (Joe, 2026-12-21: too many lookups found
+//      nothing from one search alone).
 //   3. A website only counts as "confirmed" when its homepage mentions both the
 //      city and a distinctive word from the parish name ("Monica", "Rose").
 //   4. Facebook and Instagram are "confirmed" when that website links to them,
@@ -47,6 +50,12 @@ const NOT_PARISH_SITES = [
   "patch.com", "eventbrite.com", "simplyhired.com", "indeed.com", "glassdoor.com",
   "givelify.com", "pushpay.com", "osvhub.com", "wearesparkhouse.com", "parishesonline.com",
   "catholicconnect.io", "millionsofmonicas.com", "visitindy.com", "downtownindy.org",
+  // Parish directories seen in real lookups (2026-12-21). They used up the
+  // few sites the finder checks before it reached the parish's own.
+  "catholicparish.net", "churchadvise.com", "smartpews.com", "parochia.org",
+  "catholicdirectory.com", "catholicchurch.directory", "psalmlog.com", "tabella.app",
+  "hearth-community.com", "nursinghomes.io", "catholicmasstime.org", "thecatholicdirectory.com",
+  "churchgists.com", "mapcarta.com", "waze.com", "foursquare.com", "zillow.com",
 ];
 
 const GENERIC_NAME_WORDS = new Set([
@@ -86,6 +95,14 @@ const hostOf = (url: string) => {
     return "";
   }
 };
+
+// The domain of a parish email address (the part after the at sign), or
+// null for a free email provider or a diocese.
+export function parishEmailDomain(email: string): string | null {
+  const domain = email.split("@")[1]?.toLowerCase().trim();
+  if (!domain || FREE_EMAIL.has(domain) || isDioceseHost(domain)) return null;
+  return domain;
+}
 
 const isListingSite = (host: string) => NOT_PARISH_SITES.some((d) => host === d || host.endsWith("." + d));
 const isDioceseHost = (host: string) => /dioc|^arch[a-z]*\./.test(host);
@@ -237,16 +254,26 @@ type Matcher = {
   nameInHost: (host: string) => boolean;
 };
 
+// "Brewster /Patterson", "Brewster & Patterson", "Brewster and Patterson":
+// parishes that serve two towns often type both. Each town counts.
+export function cityParts(city: string): string[] {
+  const parts = city
+    .split(/\s*(?:\/|,|&|\+|\band\b)\s*/i)
+    .map((c) => norm(c))
+    .filter((c) => c.length >= 2);
+  return parts.length ? parts : [norm(city)];
+}
+
 function makeMatcher(input: ParishInput): Matcher {
   const words = distinctiveWords(input.name);
-  const city = norm(input.city);
   const state = input.state.toUpperCase();
   // "Our Lady of Mount Carmel" in Carmel, IN: "carmel" alone proves nothing,
   // so require "carmel in" / "carmel indiana".
-  const cityInName = ` ${norm(input.name)} `.includes(` ${city} `);
-  const cityForms = cityInName
-    ? [`${city} ${state.toLowerCase()}`, `${city} ${STATE_NAMES[state] ?? "~"}`]
-    : [city];
+  const cityForms = cityParts(input.city).flatMap((city) =>
+    ` ${norm(input.name)} `.includes(` ${city} `)
+      ? [`${city} ${state.toLowerCase()}`, `${city} ${STATE_NAMES[state] ?? "~"}`]
+      : [city],
+  );
   const pad = (t: string) => ` ${t} `;
   return {
     words,
@@ -337,14 +364,20 @@ export async function findParishPages(
 
   // 2. Google search. Only a confirmed site counts here: a site that names
   //    the parish but never the city is often a same-named parish elsewhere.
-  const results = await search(`${input.name} ${input.city} ${input.state}`);
-
-  if (!site) {
-    const tried = new Set<string>();
-    for (const r of results) {
+  //    When the first search doesn't turn up the site, a second one with
+  //    "Catholic church" added often does (a third of a cent per search).
+  const results: SearchResult[] = [];
+  const addResults = (more: SearchResult[]) => {
+    for (const r of more) if (!results.some((x) => x.url === r.url)) results.push(r);
+  };
+  const tried = new Set<string>();
+  const findSite = async (list: SearchResult[]) => {
+    let checked = 0;
+    for (const r of list) {
       const host = hostOf(r.url);
       if (!host || tried.has(host) || isListingSite(host) || isDioceseHost(host)) continue;
       tried.add(host);
+      checked++;
       const t = titleHas(r.title);
       const hit = await checkSite(`https://${host}`, m, fetchHtml, {
         titleOk: t.name && t.city,
@@ -353,10 +386,33 @@ export async function findParishPages(
       if (hit?.confidence === "confirmed") {
         site = hit.check;
         pages.website = { url: origin(hit.check.url), confidence: "confirmed", source: "search" };
-        break;
+        return;
       }
-      if (tried.size >= 4) break; // only the top few sites are worth checking
+      if (checked >= 6) return; // only the top few sites are worth checking
     }
+  };
+
+  // A parish site found from their email that already links to its Facebook
+  // or Instagram needs no search (keeps the opt-in retry quick).
+  const siteLinksSocial = !!site && /(facebook|instagram)\.com\//i.test((site as SiteCheck).html);
+  if (siteLinksSocial) {
+    const links = socialLinks((site as SiteCheck).html);
+    const siteHost = hostOf((site as SiteCheck).url);
+    const fb = pickAccount(links.facebook, [], [], words, siteHost);
+    const ig = pickAccount(links.instagram, [], [], words, siteHost);
+    const sure = pages.website?.confidence === "confirmed";
+    if (fb) pages.facebook = { url: fb.url, confidence: sure ? "confirmed" : "likely", source: "parish website" };
+    if (ig) pages.instagram = { url: ig.url, confidence: sure ? "confirmed" : "likely", source: "parish website" };
+    if (fb || ig) return pages;
+  }
+
+  const first = await search(`${input.name} ${input.city} ${input.state}`);
+  addResults(first);
+  if (!site) await findSite(first);
+  if (!site) {
+    const second = await search(`${input.name} ${cityParts(input.city)[0]} ${input.state} Catholic church`).catch(() => []);
+    addResults(second);
+    await findSite(second);
     if (!site) notes.push("No website found that clearly belongs to this parish in this city.");
   }
 
@@ -392,7 +448,10 @@ export async function findParishPages(
   const tooWeak = (a: { url: string; viaSite: boolean }, strongList: string[]) =>
     !a.viaSite && !strongList.includes(a.url) && !matchesSite(a.url);
 
-  const fb = pickAccount(links.facebook, searchFb, weakFb, words, siteHost);
+  // Weak (name-only) results that don't match the site are dropped before
+  // picking, so a same-named parish elsewhere can't outrank the account the
+  // parish's own site links to (Good Shepherd, Visalia vs. San Diego).
+  const fb = pickAccount(links.facebook, searchFb, weakFb.filter(matchesSite), words, siteHost);
   if (fb && !tooWeak(fb, searchFb)) {
     pages.facebook = {
       url: fb.url,
@@ -400,7 +459,7 @@ export async function findParishPages(
       source: fb.viaSite ? "parish website" : "search",
     };
   }
-  const ig = pickAccount(links.instagram, searchIg, weakIg, words, siteHost);
+  const ig = pickAccount(links.instagram, searchIg, weakIg.filter(matchesSite), words, siteHost);
   if (ig && !tooWeak(ig, searchIg)) {
     pages.instagram = {
       url: ig.url,

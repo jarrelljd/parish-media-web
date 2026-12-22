@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     role: payload.r,
     date: new Date(payload.t),
   });
-  const letter = payload.l?.v === 2 || payload.l?.v === 1 ? payload.l : templateLetter(doc, answers);
+  const letter = payload.l?.v === 3 || payload.l?.v === 2 || payload.l?.v === 1 ? payload.l : templateLetter(doc, answers);
   const pdf = await renderScorecardPdf({
     doc,
     letter,
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="Parish-Outreach-Scorecard-${slug}.pdf"`,
+      "Content-Disposition": `inline; filename="Parish-Invitation-Scorecard-${slug}.pdf"`,
       "Cache-Control": "private, max-age=3600",
       "X-Robots-Tag": "noindex",
     },

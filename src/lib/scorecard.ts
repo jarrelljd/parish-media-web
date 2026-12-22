@@ -1,17 +1,16 @@
-// Scoring + report builder for the Parish Outreach Scorecard.
+// Scoring + report builder for the Parish Invitation Scorecard.
 // Pure functions, shared by the browser (instant score) and the server
 // (re-scores the submitted answers so the lead email can't be spoofed).
 // All points, bands, and copy live in src/data/scorecard.ts.
 
 import {
   ENGAGEMENT_UNSURE_POINTS,
-  FAST_FOLLOW_UP_VALUES,
   FLYERS_CAP,
   FOLLOWER_RATIO_UNSURE_POINTS,
-  LEAK_CAP,
-  NO_SYSTEM_CAP,
+  LOW_GIVING_VALUES,
+  NO_ADS_CAP,
+  NO_GIVING_CAP,
   ONGOING_AD_VALUES,
-  PLAN_STEP_VALUES,
   US_STATES,
   bands,
   categories,
@@ -47,16 +46,19 @@ export type ScorecardAnswers = {
   homilyClips: string;
   // What most of their feed is (values from postTypes in data/scorecard).
   mainContent: string;
-  inquirers: string;
-  nextStep: string;
-  followUp: string;
-  // Dropped from the quiz 2026-12-21; old report links still carry it.
-  team?: string;
+  // Who answers when the parish asks for volunteers or sign-ups.
+  signups: string;
+  // How people sign up for a ministry, event, or volunteer role.
+  signupHow: string;
+  // How most flyers are made.
+  flyerMaker: string;
+  // Share of monthly expenses online recurring giving covers.
+  onlineGiving: string;
 };
 
 export type ChoiceId = Exclude<
   keyof ScorecardAnswers,
-  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers" | "team"
+  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers"
 >;
 
 const choiceQuestions = questions.filter(
@@ -114,14 +116,13 @@ export function scoreAnswers(a: ScorecardAnswers) {
       : tierPoints(rate, engagementRateTiers);
 
   const byCategory: Record<CategoryId, number> = {
-    reach: followerPoints + choicePoints("growth", a.growth) + choicePoints("ads", a.ads),
-    engagement: engagementPoints,
-    content:
-      choicePoints("frequency", a.frequency) +
-      choicePoints("homilyClips", a.homilyClips) +
-      choicePoints("mainContent", a.mainContent),
-    pipeline: choicePoints("inquirers", a.inquirers) + choicePoints("nextStep", a.nextStep),
-    followUp: choicePoints("followUp", a.followUp),
+    posting: choicePoints("frequency", a.frequency) + followerPoints + choicePoints("growth", a.growth),
+    balance:
+      choicePoints("homilyClips", a.homilyClips) + choicePoints("mainContent", a.mainContent) + engagementPoints,
+    ads: choicePoints("ads", a.ads),
+    flyers:
+      choicePoints("flyerMaker", a.flyerMaker) + choicePoints("signupHow", a.signupHow) + choicePoints("signups", a.signups),
+    giving: choicePoints("onlineGiving", a.onlineGiving),
   };
 
   const rawTotal = Math.round(categoryOrder.reduce((sum, id) => sum + byCategory[id], 0));
@@ -136,23 +137,26 @@ export function scoreAnswers(a: ScorecardAnswers) {
   };
 }
 
-export type ScoreCap = { at: number; reason: "noSystem" | "leak" | "flyers" };
+export type ScoreCap = { at: number; reason: "noAds" | "noGiving" | "flyers" };
 
-// See NO_SYSTEM_CAP / LEAK_CAP in data/scorecard.ts.
-export function outreachStatus(a: Pick<ScorecardAnswers, "ads" | "nextStep" | "followUp" | "inquirers">) {
+// Which of the core pieces are in place. See NO_ADS_CAP / NO_GIVING_CAP in
+// data/scorecard.ts.
+export function invitationStatus(
+  a: Pick<ScorecardAnswers, "ads" | "onlineGiving" | "flyerMaker" | "signupHow">,
+) {
   const hasAds = ONGOING_AD_VALUES.includes(a.ads);
-  const hasPlanStep = PLAN_STEP_VALUES.includes(a.nextStep);
-  const fastFollow = FAST_FOLLOW_UP_VALUES.includes(a.followUp);
-  const tracked = a.inquirers !== "untracked";
-  const missing = !hasAds || !hasPlanStep;
-  const leak = !missing && (!fastFollow || !tracked);
-  return { hasAds, hasPlanStep, fastFollow, tracked, missing, leak };
+  const lowGiving = LOW_GIVING_VALUES.includes(a.onlineGiving);
+  // Giving that covers all of the monthly expenses (Joe's recommendation).
+  const fullGiving = a.onlineGiving === "all";
+  const weakFlyers = a.flyerMaker === "ai" || a.flyerMaker === "word";
+  const easySignup = a.signupHow === "webForm" || a.signupHow === "metaForm";
+  return { hasAds, lowGiving, fullGiving, weakFlyers, easySignup };
 }
 
 function scoreCap(a: ScorecardAnswers): ScoreCap | null {
-  const o = outreachStatus(a);
-  if (o.missing) return { at: NO_SYSTEM_CAP, reason: "noSystem" };
-  if (o.leak) return { at: LEAK_CAP, reason: "leak" };
+  const o = invitationStatus(a);
+  if (!o.hasAds) return { at: NO_ADS_CAP, reason: "noAds" };
+  if (o.lowGiving) return { at: NO_GIVING_CAP, reason: "noGiving" };
   if (a.mainContent === "flyers") return { at: FLYERS_CAP, reason: "flyers" };
   return null;
 }
@@ -178,24 +182,23 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
   const s = followerStats(a);
   const lines: string[] = [];
   switch (id) {
-    case "reach": {
-      if (s.ratio === null) {
-        lines.push(
-          "You weren’t sure of your follower counts. Knowing them is the first step to growing them.",
-        );
-      } else if (s.noAccounts) {
-        lines.push(
-          "Without a Facebook page or Instagram, people searching online have nowhere to find your parish.",
-        );
-      } else {
+    case "posting": {
+      lines.push(
+        {
+          rarely: "Posting a few times a month or less makes it easy for people to forget about you.",
+          weekly: "Posting about once a week keeps you present, but it’s easy to miss.",
+          few: "Posting 2–3 times a week is close; 3 to 5 is the goal.",
+          daily: "You post daily or close to it.",
+        }[a.frequency] ?? "",
+      );
+      if (s.noAccounts) {
+        lines.push("Without a Facebook page or Instagram, people have nowhere to see the parish’s posts.");
+      } else if (s.ratio !== null) {
         const where =
           s.fb === null ? "on Instagram" : s.ig === null ? "on Facebook" : "across Facebook and Instagram";
         lines.push(
-          `You have about ${fmt(s.total)} followers ${where} for ${fmt(a.attendance)} people at weekend Mass, roughly ${s.ratio.toFixed(1)} per attendee.`,
+          `You have about ${fmt(s.total)} followers ${where} for ${fmt(a.attendance)} people at weekend Mass.`,
         );
-      }
-      if (population) {
-        lines.push(`About ${fmt(population)} people live in ${a.city}.`);
       }
       lines.push(
         {
@@ -206,36 +209,9 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
           unsure: "You’re not sure whether your following is growing.",
         }[a.growth] ?? "",
       );
-      lines.push(
-        {
-          none: "You’re not running paid ads, so your posts mostly reach people who already follow you.",
-          boosted: "Boosting the occasional post helps for a day or two, but it doesn’t build steady reach.",
-        }[a.ads] ?? `You’re investing in ads (${choiceLabel("ads", a.ads).replace(/^Yes, /, "")}).`,
-      );
       break;
     }
-    case "engagement": {
-      const rate = engagementRate(a);
-      if (s.noAccounts) {
-        lines.push("Without a Facebook page or Instagram, there’s nothing for people to respond to yet.");
-      } else if (rate === null) {
-        lines.push("You weren’t sure how many people respond to a typical post.");
-      } else {
-        lines.push(
-          `A typical post gets ${choiceLabel("engagement", a.engagement).toLowerCase()} likes and comments, about ${pct(rate)} of your ${fmt(s.base)} followers.`,
-        );
-      }
-      break;
-    }
-    case "content": {
-      lines.push(
-        {
-          rarely: "Posting a few times a month or less makes it easy for people to forget about you.",
-          weekly: "Posting about once a week keeps you present, but it’s easy to miss.",
-          few: "Posting 2–3 times a week is a solid rhythm.",
-          daily: "You post daily or close to it.",
-        }[a.frequency] ?? "",
-      );
+    case "balance": {
       lines.push(
         {
           no: "The parish doesn’t post homily clips.",
@@ -251,38 +227,64 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
           flyers: "Most of what you post is graphics announcing events and updates.",
         }[a.mainContent] ?? "",
       );
+      const rate = engagementRate(a);
+      if (!s.noAccounts && rate !== null) {
+        lines.push(
+          `A typical post gets ${choiceLabel("engagement", a.engagement).toLowerCase()} likes and comments, about ${pct(rate)} of your ${fmt(s.base)} followers.`,
+        );
+      }
       break;
     }
-    case "pipeline": {
+    case "ads": {
       lines.push(
-        a.inquirers === "untracked"
-          ? "You’re not tracking newcomer inquiries, so there’s no way to know what’s working."
-          : a.inquirers === "0"
-            ? "No new people are reaching out in a typical month."
-            : a.inquirers === "10+"
-            ? "More than 10 new people reach out in a typical month."
-            : `About ${choiceLabel("inquirers", a.inquirers)} new people reach out in a typical month.`,
+        {
+          none: "You’re not running paid ads, so the parish’s asks mostly reach people who already follow you.",
+          boosted: "Boosting the occasional post helps for a day or two, but it doesn’t keep the ask in front of people.",
+        }[a.ads] ?? `You’re running ads (${choiceLabel("ads", a.ads).replace(/^Yes, /, "")}).`,
+      );
+      if (population) lines.push(`About ${fmt(population)} people live in ${a.city}.`);
+      break;
+    }
+    case "flyers": {
+      lines.push(
+        {
+          designer: "A designer or a volunteer with design skills makes most of your flyers.",
+          templates: "Staff make most of your flyers from templates.",
+          ai: "Most of your flyers are made with AI tools. Those tend to look like ads, and people scroll right past them.",
+          word: "Most of your flyers are Word documents or bulletin scans, which are hard to read on a phone.",
+          unsure: "You’re not sure how most of your flyers are made.",
+        }[a.flyerMaker] ?? "",
       );
       lines.push(
         {
-          none: "There’s no clear next step for someone who finds you online.",
-          massTimes: "Mass times alone ask a stranger to show up cold, which is a big ask.",
-          contactForm: "A general contact form is a start, but it isn’t built for first-time visitors.",
-          planVisit: "You have a dedicated Plan Your Visit step.",
-        }[a.nextStep] ?? "",
+          office: "To sign up, people call or email the parish office.",
+          paper: "To sign up, people use a paper or bulletin sign-up.",
+          webForm: "People can sign up with an online form on your website.",
+          metaForm: "People can sign up with a form right inside Facebook or Instagram.",
+        }[a.signupHow] ?? "",
+      );
+      lines.push(
+        {
+          sameFew: "When the parish asks, mostly the same few people answer.",
+          someNew: "When the parish asks, some new faces answer.",
+          lotsNew: "When the parish asks, lots of new faces answer.",
+          unsure: "You’re not sure who usually answers when the parish asks.",
+        }[a.signups] ?? "",
       );
       break;
     }
-    case "followUp": {
+    case "giving": {
       lines.push(
         {
-          sameDay: "Newcomers hear back the same day.",
-          twoDays: "Newcomers hear back within 2 days.",
-          week: "It can take up to a week for a newcomer to hear back.",
-          longer: "It often takes more than a week for a newcomer to hear back.",
-          noProcess: "There’s no set process for following up with newcomers.",
-        }[a.followUp] ?? "",
+          none: "Online recurring giving covers almost none of the parish’s monthly expenses.",
+          under25: "Online recurring giving covers less than a quarter of the parish’s monthly expenses.",
+          half: "Online recurring giving covers about half of the parish’s monthly expenses.",
+          most: "Online recurring giving covers most of the parish’s monthly expenses.",
+          all: "Online recurring giving covers all of the parish’s monthly expenses.",
+          unsure: "You’re not sure how much of the monthly expenses online recurring giving covers.",
+        }[a.onlineGiving] ?? "",
       );
+      if (a.onlineGiving !== "all") lines.push("We recommend it cover all of them, apart from the Sunday offertory.");
       break;
     }
   }
@@ -403,6 +405,19 @@ export function parseAnswers(raw: unknown): ScorecardAnswers | null {
     r = {
       ...r,
       mainContent: ["value", "connection", "activity", "flyers"].find((v) => mix.includes(v)) ?? "flyers",
+    };
+  }
+
+  // Report links made before the 2026-12-21 reframe carry the old newcomer
+  // answers (inquirers, nextStep, followUp) and none of the new ones. Fill
+  // the new ones so those links keep working.
+  if (r.signups === undefined && r.inquirers !== undefined) {
+    r = {
+      ...r,
+      signups: "unsure",
+      signupHow: r.nextStep === "metaForm" ? "metaForm" : r.nextStep === "planVisit" || r.nextStep === "contactForm" ? "webForm" : "office",
+      flyerMaker: "unsure",
+      onlineGiving: "unsure",
     };
   }
 

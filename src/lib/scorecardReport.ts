@@ -2,16 +2,19 @@
 // diagnosis, then the 1–3 major problems in order of how much they hold the
 // parish back, what's working, the scores, and the next step.
 //
-// Problem order (Joe's priorities, 2026-11-10):
-//   1. Outreach system: ads → Plan a Visit form → fast personal follow-up.
-//      Missing a piece = "no outreach system"; all pieces but slow or
-//      untracked follow-up = "a leak".
-//   2. Posts that don't nurture people toward the parish: no weekly homily
-//      clip, or a feed of mostly flyers. The fix is the core four each week
-//      (homily clip, connection, social proof, flyer).
-//   3. Too few organic posts.
-// A low Facebook engagement rate is proof for 2 or 3, not its own problem
-// (see scorecardLetter.ts).
+// Problem order (Joe, 2026-12-21, Parish Invitation Scorecard):
+//   1. No ads for key ministries, events, and volunteer roles: the parish's
+//      asks only reach the few people who see its regular posts.
+//   2. Online recurring giving covers little of the monthly expenses (Joe
+//      recommends it cover all of them, apart from the Sunday offertory).
+//      Giving campaigns are "the move" (Joe), so it comes before posts.
+//   3. Posts that don't give before they ask: no weekly homily clip, or a
+//      feed of mostly flyers. The fix is the core four each week.
+//   4. Flyers that make saying yes hard: AI-made or Word/bulletin flyers, or
+//      sign-ups only through the office or on paper.
+//   5. Too few posts.
+// A low engagement rate is proof for 3 or 5, not its own problem (see
+// scorecardLetter.ts).
 //
 // Pure: used by the PDF route, the summary page, the quiz teaser, and the
 // lead notification. Proof points and post types live in data/scorecard.ts.
@@ -21,13 +24,13 @@ import {
   SCORECARD_BOOKING_URL,
   buildReport,
   choiceLabel,
-  outreachStatus,
+  invitationStatus,
   type ScorecardAnswers,
   type ScorecardReport,
 } from "@/lib/scorecard";
 
 export type ReportProblem = {
-  id: "outreach" | "leak" | "nurture" | "frequency";
+  id: "ads" | "nurture" | "giving" | "flyers" | "frequency";
   title: string;
   saw: string[];
   why: string[];
@@ -64,46 +67,56 @@ export type ScorecardDoc = {
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
-function roundPopulation(n: number) {
-  const step = n >= 100_000 ? 1000 : n >= 10_000 ? 100 : 10;
-  return fmt(Math.round(n / step) * step);
-}
-
-
 function adsLine(a: ScorecardAnswers) {
   if (a.ads === "none") return "No paid ads in the last 6 months.";
   if (a.ads === "boosted") return "Only a boosted post or two in the last 6 months, with no ongoing ads.";
   return `You’re running ongoing ads (${choiceLabel("ads", a.ads).replace(/^Yes, ongoing, |^Yes, /, "")}).`;
 }
 
-function nextStepLine(a: ScorecardAnswers) {
+export function signupsLine(a: Pick<ScorecardAnswers, "signups">) {
   return (
     {
-      none: "There’s no clear next step for someone who finds you online.",
-      massTimes: "Newcomers only find Mass times on your website.",
-      contactForm: "Newcomers only have a general contact form.",
-      planVisit: "You have a Plan Your Visit page or form.",
-      metaForm: "You have a Plan a Visit form on Facebook or Instagram.",
-    }[a.nextStep] ?? ""
+      sameFew: "When the parish asks for volunteers or sign-ups, mostly the same few people answer.",
+      someNew: "When the parish asks for volunteers or sign-ups, some new faces answer.",
+      lotsNew: "When the parish asks for volunteers or sign-ups, lots of new faces answer.",
+      unsure: "",
+    }[a.signups] ?? ""
   );
 }
 
-function inquirersLine(a: ScorecardAnswers) {
-  if (a.inquirers === "untracked") return "New inquiries aren’t tracked.";
-  if (a.inquirers === "0") return "No new people reach out in a typical month.";
-  if (a.inquirers === "10+") return "More than 10 new people reach out in a typical month.";
-  return `About ${choiceLabel("inquirers", a.inquirers)} new people reach out in a typical month.`;
-}
-
-function followUpLine(a: ScorecardAnswers) {
+export function signupHowLine(a: Pick<ScorecardAnswers, "signupHow">) {
   return (
     {
-      sameDay: "New inquiries hear back the same day.",
-      twoDays: "New inquiries hear back within 2 days.",
-      week: "Follow-up can take up to a week.",
-      longer: "Follow-up often takes more than a week.",
-      noProcess: "There’s no set process for following up with new inquiries.",
-    }[a.followUp] ?? ""
+      office: "To sign up for something, people call or email the parish office.",
+      paper: "To sign up for something, people use a paper or bulletin sign-up.",
+      webForm: "People sign up with an online form on the parish website.",
+      metaForm: "People sign up with a form right inside Facebook or Instagram.",
+    }[a.signupHow] ?? ""
+  );
+}
+
+export function flyerMakerLine(a: Pick<ScorecardAnswers, "flyerMaker">) {
+  return (
+    {
+      designer: "A designer or a volunteer with design skills makes most of the flyers.",
+      templates: "Staff make most of the flyers from templates like Canva.",
+      ai: "Most of the flyers are made with AI tools like ChatGPT.",
+      word: "Most of the flyers are Word documents or bulletin scans.",
+      unsure: "",
+    }[a.flyerMaker] ?? ""
+  );
+}
+
+export function givingLine(a: Pick<ScorecardAnswers, "onlineGiving">) {
+  return (
+    {
+      none: "Online recurring giving covers almost none of the parish’s monthly expenses.",
+      under25: "Online recurring giving covers less than a quarter of the parish’s monthly expenses.",
+      half: "Online recurring giving covers about half of the parish’s monthly expenses.",
+      most: "Online recurring giving covers most of the parish’s monthly expenses.",
+      all: "Online recurring giving covers all of the parish’s monthly expenses.",
+      unsure: "It isn’t clear yet how much of the monthly expenses online recurring giving covers.",
+    }[a.onlineGiving] ?? ""
   );
 }
 
@@ -118,8 +131,6 @@ function frequencyLine(a: ScorecardAnswers) {
   );
 }
 
-
-
 export function buildScorecardDoc(
   a: ScorecardAnswers,
   population: number | null,
@@ -131,71 +142,53 @@ export function buildScorecardDoc(
   const parishMid = org || "your parish";
   const isPastor = lead.role === "Pastor";
 
-  const {
-    hasAds,
-    hasPlanStep,
-    fastFollow,
-    tracked,
-    missing: outreachMissing,
-    leak: outreachLeak,
-  } = outreachStatus(a);
+  const { hasAds, lowGiving, fullGiving, weakFlyers, easySignup } = invitationStatus(a);
 
   // A feed that's mostly flyers is a page of ads: always a major problem.
   const mostlyFlyers = a.mainContent === "flyers";
   const infrequent = a.frequency === "rarely" || a.frequency === "weekly";
   const homilyGap = a.homilyClips !== "regularly";
   const nurtureGap = homilyGap || mostlyFlyers;
+  const givingGap = lowGiving || a.onlineGiving === "unsure";
+  const flyerGap = weakFlyers || !easySignup;
 
   const problems: ReportProblem[] = [];
 
-  // 1. Outreach system
-  if (outreachMissing) {
+  // 1. Ads for key ministries, events, and volunteer roles
+  if (!hasAds) {
     problems.push({
-      id: "outreach",
-      title:
-        !hasAds && !hasPlanStep
-          ? "There’s no outreach system bringing new people in"
-          : hasAds
-            ? "Your ads have nowhere to send people"
-            : "Nothing is inviting new people to plan a visit",
-      saw: [adsLine(a), nextStepLine(a), inquirersLine(a), followUpLine(a)],
+      id: "ads",
+      title: "The parish’s asks only reach the people who already follow the page",
+      saw: [adsLine(a), signupsLine(a)].filter(Boolean),
       why: [
-        "Regular posts mostly reach people who already follow you, and most of them are already your parishioners. To reach families nearby who aren’t coming yet, someone has to invite them directly, on the apps they already scroll. That’s what ads are built for: a targeted invitation to the right people.",
+        "Regular posts reach only a small share of the people who follow the page, and most of them are already the ones who say yes. An ad puts one clear ask (a ministry, an event, a volunteer role) in front of the right people in the parish and nearby, with a simple form right inside Facebook or Instagram, so saying yes takes seconds.",
       ],
-      works: {
-        intro: "An outreach system has three parts:",
-        steps: [
-          { label: "Ads", text: "aimed at families near the parish, inviting them to plan a first visit." },
-          {
-            label: "A Plan Your Visit form.",
-            text: "It’s usually a simple form inside Facebook or Instagram asking for name and phone number, so saying yes takes ten seconds.",
-          },
-          { label: "A personal call or text", text: "from the parish, the same day." },
-        ],
-      },
-      proof: `${proof.adsCost} The same system works for event registrations and volunteer drives. ${proof.stPatrick}`,
-      firstStep: fastFollow
-        ? "Launch a Plan Your Visit campaign on Facebook and Instagram: an ad inviting families nearby, plus a simple name-and-phone form. You already follow up quickly, so the ads and the form are the missing pieces. Building and running them is the part we set up for parishes."
-        : "Launch a Plan Your Visit campaign on Facebook and Instagram: an ad inviting families nearby, a simple name-and-phone form, and one person on staff who calls every new name the same day. Building and running the ads is the part we set up for parishes.",
-    });
-  } else if (outreachLeak) {
-    problems.push({
-      id: "leak",
-      title: "Your outreach system has a leak",
-      saw: [adsLine(a), nextStepLine(a), inquirersLine(a), followUpLine(a)],
-      why: [
-        "Ads and a Plan a Visit form do their job when someone raises their hand. What happens next decides whether they actually come. A call the same day feels like a welcome. A call a week later feels like an afterthought.",
-        ...(tracked
-          ? []
-          : ["And when inquiries aren’t counted, there’s no way to know which ads are working or what each new family costs."]),
-      ],
-      proof: proof.adsCost,
+      proof: `${proof.adsCost} ${proof.stPatrick}`,
       firstStep:
-        "Keep the Plan Your Visit campaign running, and have every new form lead from Facebook and Instagram go straight to one person’s phone for a call or text the same day. Count every inquiry each month so you can see what’s working.",
+        "Run ads on Facebook and Instagram for one key ministry, event, or volunteer role, with a short sign-up form right inside the app. Parishes we work with usually start at about $20 a day.",
     });
   }
 
-  // 2. Nurture: the posts aren't building goodwill (no weekly homily clip,
+  // 2. Online recurring giving (Joe: it should cover all of the monthly
+  //    expenses, apart from the Sunday offertory).
+  if (givingGap) {
+    problems.push({
+      id: "giving",
+      title:
+        a.onlineGiving === "unsure"
+          ? "No one is tracking how much online recurring giving covers"
+          : "Online recurring giving covers little of the monthly bills",
+      saw: [givingLine(a)],
+      why: [
+        "Fewer people carry cash, so the Sunday offertory can’t carry the parish alone. Monthly gifts set up online come in every month, whether or not someone makes it to Mass that Sunday. We recommend online recurring giving cover all of the parish’s monthly expenses, apart from the offertory.",
+      ],
+      proof: proof.stJosephGiving,
+      firstStep:
+        "Set up a proper giving page with a short video about the parish, a thank-you page, and a giving form right on the page, then invite parishioners to give monthly with a giving campaign on Facebook and Instagram.",
+    });
+  }
+
+  // 3. Nurture: the posts don't give before they ask (no weekly homily clip,
   //    or a feed that's mostly flyers). The fix is the core four each week.
   if (nurtureGap) {
     const noClips = a.homilyClips === "no";
@@ -208,16 +201,16 @@ export function buildScorecardDoc(
     problems.push({
       id: "nurture",
       title: mostlyFlyers
-        ? "Your feed reads like a page of ads"
+        ? "Your feed asks more than it gives"
         : noClips
           ? `${isPastor ? "You’re not" : "Your pastor isn’t"} on camera, and there are no homily clips`
           : "Homily clips aren’t a weekly habit yet",
       saw,
       why: [
         (mostlyFlyers
-          ? "Every flyer is an ask: come to this, sign up for that, here are the Mass times. A feed made mostly of asks is a page of ads, and people learn to scroll right past it. "
+          ? "Every flyer is an ask: come to this, sign up for that, here are the Mass times. A feed made mostly of asks reads like a page of ads, and people learn to scroll right past it. "
           : "") +
-          "Posts have one job: build enough goodwill that when you ask, people say yes. Homily clips give people something for free, stories about the pastor and staff help them know you, and photos of parish life show them people like them already go. That’s what moves people from the screen into the pews. The core four, every week:",
+          "Posts have one job: build enough goodwill that when the parish asks, people say yes. Homily clips give people something for free, stories about the pastor and staff help them know you, and photos of parish life show them people like them are already involved. The core four, every week:",
       ],
       postTypes: CORE_FOUR,
       proof: proof.stJoseph,
@@ -228,7 +221,39 @@ export function buildScorecardDoc(
     });
   }
 
-  // 3. Too few organic posts
+  // 4. Flyers and sign-ups that make saying yes hard
+  if (flyerGap) {
+    const saw = [flyerMakerLine(a), signupHowLine(a)].filter(Boolean);
+    problems.push({
+      id: "flyers",
+      title:
+        a.flyerMaker === "ai"
+          ? "AI-made flyers tend to look like ads, so people scroll past"
+          : a.flyerMaker === "word"
+            ? "The flyers are hard to read on a phone"
+            : "Saying yes takes more steps than it should",
+      saw,
+      why: [
+        `A flyer that works looks like the parish, is easy to read on a phone, and has one simple next step. ${
+          a.flyerMaker === "ai"
+            ? "AI-made graphics tend to look like ads, and people scroll right past them. "
+            : a.flyerMaker === "word"
+              ? "Word documents and bulletin scans are hard to read on a phone, so people skip them. "
+              : ""
+        }${
+          easySignup
+            ? ""
+            : "And when signing up means calling the office or finding a paper sheet, many people who meant to say yes never get around to it. A short form they can fill out on their phone lets them say yes on the spot."
+        }`.trim(),
+      ],
+      proof:
+        "When St. Joseph in Los Banos simplified its sign-up form for the Corpus Christi procession, the share of people who finished it went from about 3% to 30% overnight.",
+      firstStep:
+        "Make every flyer look like the parish, easy to read on a phone, with one simple next step: a short form people can fill out right inside Facebook or Instagram.",
+    });
+  }
+
+  // 5. Too few organic posts
   if (infrequent) {
     const saw = [frequencyLine(a)];
     if (!nurtureGap && a.growth === "flat") saw.push("Your follower count has been flat for a year.");
@@ -238,7 +263,7 @@ export function buildScorecardDoc(
       title: "Too few posts to stay on people’s minds",
       saw,
       why: [
-        "Regular posting keeps the parish on people’s minds and builds goodwill, so that when you do ask, people respond. A post or two a week isn’t enough for that. The standard is the core four, every week:",
+        "Regular posting keeps the parish on people’s minds and builds goodwill, so that when the parish asks, people respond. A post or two a week isn’t enough for that. The standard is 3 to 5 posts a week, starting with the core four:",
       ],
       postTypes: CORE_FOUR,
       proof: nurtureGap ? undefined : proof.stJoseph,
@@ -247,63 +272,44 @@ export function buildScorecardDoc(
   }
 
   // Diagnosis
-  const sizeLine =
-    `a parish of ${fmt(a.attendance)} weekend Massgoers` +
-    (population ? `, in a city of about ${roundPopulation(population)} people,` : "");
+  const have = report.categories.filter((c) => c.tier === "high").length;
   let diagnosis: { lead: string; body: string };
-  if (outreachMissing) {
-    const opener =
-      !hasAds && !hasPlanStep
-        ? "Right now, nothing is regularly inviting new people to the parish. When someone does find you, there’s no simple way for them to raise their hand."
-        : hasAds
-          ? "You’re running ads, but there’s no simple way for the people they reach to raise their hand."
-          : "You have a way for newcomers to raise their hand, but nothing is regularly inviting them to.";
+  if (problems.length === 0) {
     diagnosis = {
-      lead: `${parish} doesn’t have an outreach system yet.`,
-      body: `${opener} That isn’t a failing of your staff. Most parishes we talk to are in the same place. But it’s the main reason ${sizeLine} isn’t seeing new faces each month.`,
-    };
-  } else if (outreachLeak) {
-    diagnosis = {
-      lead: `${parish} has the start of an outreach system, but it’s leaking.`,
-      body: `You’re inviting new people in and giving them an easy way to respond. ${
-        fastFollow
-          ? "But no one is counting the people who respond, so there’s no way to know what’s working."
-          : "But when someone raises their hand, it can take too long for the parish to reach back, and that’s where new families slip away."
-      }`,
-    };
-  } else if (nurtureGap || infrequent) {
-    diagnosis = {
-      lead: `${parish} has an outreach system in place. The biggest gap now is your content.`,
-      body: "Ads can invite people, but your posts are what make them want to come. Right now your feed isn’t building the goodwill that makes people say yes when you ask.",
+      lead: `${parish} has all five pieces in place.`,
+      body: fullGiving
+        ? "The parish posts steadily, gives before it asks, runs ads for its key asks, makes saying yes easy, and online giving covers the monthly expenses. The work now is protecting what’s working and building on it."
+        : "The parish posts steadily, gives before it asks, runs ads for its key asks, and makes saying yes easy. The next step is growing online giving until it covers all of the monthly expenses.",
     };
   } else {
     diagnosis = {
-      lead: `${parish} is doing what most parishes aren’t.`,
-      body: "You’re inviting new people in, giving them an easy way to respond, following up fast, and posting content that builds goodwill. The work now is protecting what’s working and sharpening it.",
+      lead:
+        have === 0
+          ? `${parish} doesn’t have the five pieces in place yet.`
+          : `${parish} has some of the pieces in place, but not all five yet.`,
+      body: `When the parish asks people to join a ministry, come to an event, volunteer, or give, the answer depends on five pieces: steady posting, posts that give before they ask, ads that put the ask in front of the right people, flyers that make saying yes easy, and online giving that covers the monthly bills. That isn’t a failing of your staff. Nobody hands a parish these pieces, and most parish teams are busy serving the parish.`,
     };
   }
 
-  const count = ["", "one", "two", "three"][problems.length];
+  const count = ["", "one", "two", "three"][Math.min(problems.length, 3)];
   const problemsIntro =
     problems.length === 0
       ? ""
       : problems.length === 1
-        ? `Here’s the biggest problem holding ${parishMid} back.`
-        : `Here are the ${count} biggest problems, in order of how much they’re holding ${parishMid} back.`;
+        ? `Here’s the biggest gap holding ${parishMid} back.`
+        : `Here are the ${count} biggest gaps, in order of how much they’re holding ${parishMid} back.`;
 
   // What's working (up to 3)
   const strengths: string[] = [];
-  const engagement = report.categories.find((c) => c.id === "engagement");
   if (hasAds) strengths.push("You’re already investing in ads, which most parishes aren’t.");
-  if (hasPlanStep) strengths.push("Newcomers have a clear way to raise their hand.");
-  if (fastFollow) strengths.push("New people hear back from the parish quickly.");
-  if (a.homilyClips === "regularly") strengths.push("You post homily clips every week, the strongest content a parish has.");
-  else if (a.mainContent === "value") strengths.push("Most of what you post is helpful video, the kind of content people value most.");
+  if (a.homilyClips === "regularly") strengths.push("You post homily clips every week, the strongest posts a parish has.");
+  else if (a.mainContent === "value") strengths.push("Most of what you post is helpful video, the kind of post people value most.");
+  if (a.onlineGiving === "most" || a.onlineGiving === "all")
+    strengths.push(`Online recurring giving already covers ${a.onlineGiving === "all" ? "all" : "most"} of the monthly expenses.`);
+  if (easySignup && !weakFlyers) strengths.push("Saying yes is easy: people can sign up online.");
   if (a.frequency === "few" || a.frequency === "daily")
     strengths.push(`You post ${a.frequency === "daily" ? "almost every day" : "2–3 times a week"}, which keeps the parish on people’s minds.`);
-  if (engagement && engagement.tier !== "low" && engagement.facts[0]?.startsWith("A typical post"))
-    strengths.push(`Your followers respond when you post. ${engagement.facts[0]}`);
-  if (a.growth === "little" || a.growth === "fast") strengths.push("Your following is growing.");
+  if (a.signups === "lotsNew") strengths.push("When the parish asks, lots of new faces answer.");
   if (strengths.length === 0)
     strengths.push(
       `${fmt(a.attendance)} people come to Mass at ${parishMid} every weekend. That community is the foundation everything else builds on.`,
@@ -328,11 +334,9 @@ export function buildScorecardDoc(
     problems: problems.slice(0, 3),
     strengths: strengths.slice(0, 3),
     nextStep: `Book a free Parish Growth Review. We’ll go over this scorecard with you and ${
-      outreachMissing
-        ? `show you what an outreach system would look like for ${parishMid}, including what it would cost`
-        : problems.length
-          ? `map out how to close these gaps at ${parishMid}, including what it would cost`
-          : `look at where ${parishMid} can grow from here`
+      problems.length
+        ? `map out how to put the missing pieces in place at ${parishMid}, including what it would cost`
+        : `look at where ${parishMid} can grow from here`
     }. We ask that the pastor join the call.`,
   };
 }
@@ -362,9 +366,9 @@ export function coverEmailHtml(
 <p style="${p}">${esc(greeting)}</p>
 ${
   takenBy
-    ? `<p style="${p}">${esc(takenBy)} took the Parish Outreach Scorecard for ${esc(parish)} and asked me to send you the results, so I&rsquo;ve copied ${esc(takenBy)} here. Your letter is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
+    ? `<p style="${p}">${esc(takenBy)} took the Parish Invitation Scorecard for ${esc(parish)} and asked me to send you the results, so I&rsquo;ve copied ${esc(takenBy)} here. Your letter is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
 <p style="${p}">The parish scored ${d.report.score} out of 100. The biggest thing holding it back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>`
-    : `<p style="${p}">Thank you for taking the Parish Outreach Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
+    : `<p style="${p}">Thank you for taking the Parish Invitation Scorecard. Your letter for ${esc(parish)} is attached (you can also <a href="${esc(pdfUrl)}" style="${a}">open it here</a>).</p>
 <p style="${p}">Your score is ${d.report.score} out of 100. The biggest thing holding the parish back right now: ${esc(topProblem)}. The letter walks through what we found and the first step.</p>`
 }
 <p style="${p}">If you&rsquo;d like help putting it into practice, I&rsquo;m happy to go over it with you on a <a href="${esc(SCORECARD_BOOKING_URL)}" style="${a}">free call</a>. No need to make any decisions.</p>
@@ -377,8 +381,8 @@ ${takenBy ? `<p style="${p}">${esc(takenBy)}, thank you for taking the time to d
 export function capNote(r: ScorecardReport): string | null {
   if (!r.cap) return null;
   const why = {
-    noSystem: "without an outreach system (ongoing ads and a Plan a Visit step)",
-    leak: "until new inquiries get a personal reply within two days and are tracked",
+    noAds: "without ongoing ads for the parish’s key asks",
+    noGiving: "while online recurring giving covers less than a quarter of the monthly expenses",
     flyers: "while most of your feed is flyers",
   }[r.cap.reason];
   return `Your categories add up to ${r.rawScore}, but ${why} the total is capped at ${r.cap.at}.`;

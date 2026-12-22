@@ -114,7 +114,7 @@ export function ScoreHero({
     return (
       <div className="overflow-hidden rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-5 py-6 text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-8 sm:py-8">
         <p className="text-sm font-semibold text-gilt-light sm:text-base">
-          Your parish outreach score
+          Your parish invitation score
         </p>
         <div className="mt-4 flex items-center gap-5 sm:gap-7">
           <ScoreRing score={report.score} color={tone} small />
@@ -138,7 +138,7 @@ export function ScoreHero({
   return (
     <div className="overflow-hidden rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-6 py-10 text-center text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-12 sm:py-12">
       <p className="text-base font-semibold text-gilt-light">
-        Your parish outreach score
+        Your parish invitation score
       </p>
       <div className="mt-6 flex justify-center">
         <ScoreRing score={report.score} color={tone} />

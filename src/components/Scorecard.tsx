@@ -689,8 +689,8 @@ function OptInForm({
               className="mt-0.5 h-5 w-5 shrink-0 accent-navy"
             />
             <span>
-              Our pastor is on board with this scorecard, and bringing in new
-              families matters to&nbsp;him.
+              Our pastor is on board with this scorecard, and getting more
+              people to say yes matters to&nbsp;him.
             </span>
           </label>
         </Reveal>

@@ -19,7 +19,7 @@ import {
 import { getLookup } from "@/lib/parishLookupStore";
 import { profileToText } from "@/lib/parishProfile";
 import { createReportQuery, createShortReportCode } from "@/lib/scorecardLink";
-import { letterGreeting, staffNameFor, writeScorecardLetter } from "@/lib/scorecardLetter";
+import { letterGreeting, letterPlainText, staffNameFor, writeScorecardLetter } from "@/lib/scorecardLetter";
 import { buildScorecardDoc, coverEmailHtml, docToText } from "@/lib/scorecardReport";
 import { letterPageCount } from "@/lib/scorecardPdf";
 import {
@@ -335,7 +335,7 @@ export async function submitScheduleEvent({
 
 
 // ---------------------------------------------------------------------------
-// Parish Outreach Scorecard (/scorecard)
+// Parish Invitation Scorecard (/scorecard)
 // ---------------------------------------------------------------------------
 
 // Called once the quiz is finished, so the free score view can mention the
@@ -495,9 +495,9 @@ export async function submitScorecardOptIn(
     l: letter,
   });
   // Permanent link, for anything a person clicks.
-  const pdfUrl = `${proto}://${host}/api/scorecard/report/Parish-Outreach-Scorecard-${pdfName}.pdf?${reportQuery}`;
+  const pdfUrl = `${proto}://${host}/api/scorecard/report/Parish-Invitation-Scorecard-${pdfName}.pdf?${reportQuery}`;
   // Short link for the Zap's attachment (Zapier won't download a URL this long).
-  const attachUrl = `${proto}://${host}/api/scorecard/report/Parish-Outreach-Scorecard-${pdfName}-${createShortReportCode(reportQuery)}.pdf`;
+  const attachUrl = `${proto}://${host}/api/scorecard/report/Parish-Invitation-Scorecard-${pdfName}-${createShortReportCode(reportQuery)}.pdf`;
 
   const countLabel = (c: FollowerCount) =>
     typeof c === "number" ? String(c) : c === "none" ? "No account" : "Not sure";
@@ -512,22 +512,17 @@ export async function submitScorecardOptIn(
     postingFrequency: label("frequency"),
     homilyClips: label("homilyClips"),
     mainContent: label("mainContent"),
-    monthlyInquirers: label("inquirers"),
-    newcomerNextStep: label("nextStep"),
-    followUpSpeed: label("followUp"),
+    whoAnswersAsks: label("signups"),
+    signupMethod: label("signupHow"),
+    flyersMadeBy: label("flyerMaker"),
+    onlineGivingShare: label("onlineGiving"),
   };
   const reportText = [
     docToText(doc),
     "",
     `Letter (${letter.src === "ai" ? "written by AI" : "template, AI unavailable"}):`,
     letterHi,
-    ...[
-      letter.intro,
-      ...letter.findings.map((f, i) => `${i + 1}. ${f.t}. ${f.s}`),
-      letter.working,
-      `Where I'd start: ${letter.next}`,
-      ...(letter.feed ? [letter.feed] : []),
-    ].map((p) => p.replace(/\*/g, "")),
+    ...letterPlainText(letter).map((p) => p.replace(/\*/g, "")),
   ].join("\n\n");
 
   const payload: Record<string, string> = {
@@ -550,7 +545,7 @@ export async function submitScorecardOptIn(
     // How the email names the staff member ("Maria"); empty for pastors.
     takenBy: takenBy ?? "",
     // The biggest problem as a phrase, lowercase start, no period:
-    // "nothing is regularly inviting new families to Mass".
+    // "the parish's asks only reach the people who already follow the page".
     coverLine: letter.cover,
     // Booking page with the reader's (pastor's) name filled in.
     bookingUrl: scorecardBookingUrl(readerName),
@@ -568,8 +563,8 @@ export async function submitScorecardOptIn(
     reportPdfUrl: attachUrl,
     // Permanent link, same PDF (also in the cover email's "open it here").
     reportPdfLink: pdfUrl,
-    reportPdfFilename: `Parish Outreach Scorecard - ${doc.parish}.pdf`,
-    emailSubject: `Your Parish Outreach Scorecard: ${doc.parish}`,
+    reportPdfFilename: `Parish Invitation Scorecard - ${doc.parish}.pdf`,
+    emailSubject: `Your Parish Invitation Scorecard: ${doc.parish}`,
     emailHtml: coverEmailHtml(doc, pdfUrl, letterHi, letter.cover, takenBy),
     letterSource: letter.src,
     reportText,
@@ -619,7 +614,7 @@ export async function submitScorecardOptIn(
     };
   }
 
-  addOptInNote(email, "Opted in: Parish Outreach Scorecard", [
+  addOptInNote(email, "Opted in: Parish Invitation Scorecard", [
     `Score: ${report.score}/100 (${report.band.label})`,
     doc.problems[0]?.title && `Top problem: ${doc.problems[0].title}`,
     `Name: ${name}`,

@@ -78,7 +78,7 @@ async function writeNote(email: string, title: string, lines: NoteLine[], at: Da
 }
 
 // Call from a server action once the opt-in has succeeded. `title` is the
-// note's first line (e.g. "Opted in: Parish Outreach Scorecard"); `lines` are
+// note's first line (e.g. "Opted in: Parish Invitation Scorecard"); `lines` are
 // the details under it (empty or false entries are dropped).
 export function addOptInNote(email: string, title: string, lines: NoteLine[]): void {
   const at = new Date();

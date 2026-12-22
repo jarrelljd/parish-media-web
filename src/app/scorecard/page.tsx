@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Scorecard from "@/components/Scorecard";
 
 export const metadata: Metadata = {
-  title: "Parish Outreach Scorecard | Parish Media Company",
+  title: "Parish Invitation Scorecard | Parish Media Company",
   description:
-    "Take the free Parish Outreach Scorecard to see which of the steps that bring new families to Mass your parish already has in place, and where to start.",
+    "Take the free Parish Invitation Scorecard to see how well your parish gets people to say yes to ministries, volunteering, events, and giving, and where to start.",
 };
 
 export default function ScorecardPage() {
@@ -16,16 +16,16 @@ export default function ScorecardPage() {
         <div className="bg-ink px-6 pt-14 sm:pt-20 print:hidden">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="text-balance font-serif text-[2.6rem] font-medium leading-[1.06] text-vellum motion-safe:animate-fade-up sm:text-6xl">
-              How Well Is Your Parish Reaching New&nbsp;Families?
+              How Well Does Your Parish Get People to Say&nbsp;Yes?
             </h1>
             <p
               className="mx-auto mt-5 max-w-2xl text-balance text-lg text-vellum/80 motion-safe:animate-fade-up"
               style={{ animationDelay: "240ms" }}
             >
-              Take the free Parish Outreach Scorecard below. In about 3
-              minutes, you&rsquo;ll see which of the steps that bring new
-              families to Mass your parish already has in place, with a score
-              out of&nbsp;100.
+              To ministries, volunteering, events, and giving. Take the free
+              Parish Invitation Scorecard below. In about 3 minutes,
+              you&rsquo;ll see which of the five pieces your parish already has
+              in place, with a score out of&nbsp;100.
             </p>
           </div>
         </div>

@@ -35,6 +35,26 @@ export type ChurchDate = { name: string; date: string; daysAway: number };
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
+// Christmas and Easter bring back people who come once or twice a year.
+// Joe (2026-12-21): the key is keeping them coming afterward, which is what
+// follow-up and posting are for. Set from 3 weeks before to 3 weeks after.
+export type HolidayVisitors = { holiday: "Christmas" | "Easter"; when: "coming up" | "just passed"; daysAway: number };
+
+export function holidayVisitors(now = new Date()): HolidayVisitors | null {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const y = now.getUTCFullYear();
+  const days: [HolidayVisitors["holiday"], Date][] = [
+    ["Christmas", new Date(Date.UTC(y - 1, 11, 25))],
+    ["Christmas", new Date(Date.UTC(y, 11, 25))],
+    ["Easter", easter(y)],
+  ];
+  for (const [holiday, d] of days) {
+    const daysAway = Math.round((d.getTime() - today) / DAY);
+    if (daysAway >= -21 && daysAway <= 21) return { holiday, when: daysAway >= 0 ? "coming up" : "just passed", daysAway };
+  }
+  return null;
+}
+
 // The next big dates within `withinDays`, soonest first.
 export function upcomingChurchDates(now = new Date(), withinDays = 150): ChurchDate[] {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());

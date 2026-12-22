@@ -22,11 +22,15 @@ import type { PostType } from "@/lib/parishProfile";
 import { SCORECARD_BOOKING_URL } from "@/lib/scorecard";
 import {
   BOOKING_LINK_TEXT,
+  FEED_WEEK,
   FINDINGS_CTA,
   fixedClosing,
+  pathCta,
+  pathSummary,
   type AnyLetter,
   type LetterEvidence,
-  type ScorecardLetter,
+  type LetterV2,
+  type PathStep,
 } from "@/lib/scorecardLetter";
 import { capNote, type ScorecardDoc } from "@/lib/scorecardReport";
 
@@ -187,7 +191,7 @@ function PageChrome() {
 }
 
 // The key findings: a typed numbered list, bold title + one sentence.
-function KeyFindings({ letter }: { letter: ScorecardLetter }) {
+function KeyFindings({ letter }: { letter: LetterV2 }) {
   return (
     <View style={{ marginBottom: 4 }}>
       {letter.findings.map((f, i) => (
@@ -198,6 +202,69 @@ function KeyFindings({ letter }: { letter: ScorecardLetter }) {
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+// The five-piece checklist: a drawn mark (the fonts have no check glyph),
+// the piece in bold, then what we saw.
+const pathGreen = "#1f7a3f";
+function PathMark({ s: status }: { s: PathStep["s"] }) {
+  return (
+    <Svg viewBox="0 0 12 12" width={10} height={10} style={{ marginTop: 3 }}>
+      {status === "yes" ? (
+        <>
+          <Circle cx={6} cy={6} r={5.6} fill={pathGreen} />
+          <Path d="M3.4 6.2l1.8 1.8 3.5-3.7" stroke="#ffffff" strokeWidth={1.3} fill="none" />
+        </>
+      ) : status === "part" ? (
+        <>
+          <Circle cx={6} cy={6} r={5.1} stroke={gold} strokeWidth={1} fill="none" />
+          <Path d="M6 0.9a5.1 5.1 0 0 1 0 10.2z" fill={gold} />
+        </>
+      ) : (
+        <Circle cx={6} cy={6} r={5.1} stroke={missingRed} strokeWidth={1.1} fill="none" />
+      )}
+    </Svg>
+  );
+}
+
+const PATH_STATUS = { yes: "In place", part: "Partway", no: "Missing" } as const;
+
+function PathList({ path }: { path: PathStep[] }) {
+  return (
+    <View style={{ backgroundColor: paper, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 12, marginTop: 2, marginBottom: 8 }} wrap={false}>
+      {path.map((p, i) => (
+        <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : 4 }}>
+          <View style={{ width: 16 }}>
+            <PathMark s={p.s} />
+          </View>
+          <Text style={{ flex: 1 }}>
+            <Text style={{ fontWeight: 700, color: navy }}>{p.k}.</Text>{" "}
+            <Text style={{ color: p.s === "no" ? missingRed : p.s === "part" ? gold : pathGreen, fontWeight: 600 }}>{PATH_STATUS[p.s]}:</Text>{" "}
+            <Text style={{ color: muted }}>{p.n}</Text>
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// The booking box in the new letter.
+function PathCtaBox({ url, parish }: { url: string; parish: string }) {
+  const c = pathCta(parish);
+  return (
+    <View
+      style={{ backgroundColor: paper, borderLeftWidth: 3, borderLeftColor: gold, paddingVertical: 9, paddingHorizontal: 12, marginTop: 4, marginBottom: 14 }}
+      wrap={false}
+    >
+      <Text>
+        <Text style={{ fontWeight: 700, color: navy }}>{c.lead}</Text>{" "}
+        <Link src={url} style={s.link}>
+          {c.link}
+        </Link>{" "}
+        {c.rest}
+      </Text>
     </View>
   );
 }
@@ -356,14 +423,16 @@ export type LetterPdfInput = {
   // Where the booking links go: the scorecard summary calendar, with the
   // lead's name filled in when we have it.
   bookingUrl?: string;
+  // Leave out the "What we found" page (to count the letter's own pages).
+  letterOnly?: boolean;
 };
 
-function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOOKING_URL }: LetterPdfInput) {
+function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOOKING_URL, letterOnly = false }: LetterPdfInput) {
   const parishName = doc.parish === "Your parish" ? "the parish" : doc.parish;
   const recipient = [doc.preparedFor, doc.parish === "Your parish" ? "" : doc.parish, doc.location].filter(Boolean);
   const closing = fixedClosing(parishName, isPastor);
   return (
-    <Document title={`A letter for ${parishName}`} author="Joe Jarrell, Parish Media Company" subject="Parish Outreach Scorecard">
+    <Document title={`A letter for ${parishName}`} author="Joe Jarrell, Parish Media Company" subject="Parish Invitation Scorecard">
       <Page size="LETTER" style={s.page}>
         <PageChrome />
         <Letterhead />
@@ -377,7 +446,7 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
         <View style={s.reLine}>
           <Text style={{ fontWeight: 700, width: 30 }}>Re:</Text>
           <Text>
-            Your Parish Outreach Scorecard:{" "}
+            Your Parish Invitation Scorecard:{" "}
             <Text style={{ fontWeight: 700, textDecoration: "underline" }}>{doc.report.score} out of 100</Text>
           </Text>
         </View>
@@ -385,7 +454,40 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
         <Text style={s.p}>{greeting}</Text>
         {/* Paragraphs flow across pages like a normal letter. Only small
             pieces are kept together, so a page never ends with a big gap. */}
-        {letter.v === 2 ? (
+        {letter.v === 3 ? (
+          <>
+            <Text style={s.p}>{letter.intro}</Text>
+            <Label>Your invitation checklist</Label>
+            <PathList path={letter.path} />
+            <Text style={s.p} orphans={2} widows={2}>
+              {pathSummary(letter.path)}
+            </Text>
+            {letter.gapT ? (
+              <>
+                <Label>{`The piece that matters most: ${letter.gapT.charAt(0).toLowerCase()}${letter.gapT.slice(1)}`}</Label>
+                <Text style={s.p} orphans={2} widows={2}>
+                  <Rich text={letter.gap} />
+                </Text>
+              </>
+            ) : null}
+            <Text style={s.p} orphans={2} widows={2}>
+              <Rich text={letter.proof} />
+            </Text>
+            <PathCtaBox url={bookingUrl} parish={parishName} />
+            {letter.working ? (
+              <>
+                <Label>What’s working</Label>
+                <Text style={s.p} orphans={2} widows={2}>
+                  <Rich text={letter.working} />
+                </Text>
+              </>
+            ) : null}
+            <Label>Where I’d start</Label>
+            <Text style={[s.p, { marginBottom: 12 }]} orphans={2} widows={2}>
+              <Rich text={letter.next} />
+            </Text>
+          </>
+        ) : letter.v === 2 ? (
           <>
             <Text style={s.p}>{letter.intro}</Text>
             <KeyFindings letter={letter} />
@@ -438,6 +540,7 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
         </View>
       </Page>
 
+      {letterOnly ? null : (
       <Page size="LETTER" style={s.page}>
         <PageChrome />
         <MiniLetterhead />
@@ -448,8 +551,10 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
             : "How your answers scored, by category."}
         </Text>
         {letter.ev ? <Evidence ev={letter.ev} /> : null}
-        <Scores doc={doc} title={!!letter.ev} />
+        {letter.v === 3 ? <Text style={{ fontSize: 9, color: muted, marginTop: 8, marginBottom: 2 }}>{FEED_WEEK}</Text> : null}
+        <Scores doc={doc} title={!!letter.ev || letter.v === 3} />
       </Page>
+      )}
     </Document>
   );
 }
@@ -459,9 +564,9 @@ export async function renderScorecardPdf(input: LetterPdfInput): Promise<Buffer>
   return renderToBuffer(<LetterPdf {...input} />);
 }
 
-// How many pages the letter itself takes (everything but the last page,
-// which is always "What we found" / "Your scores"). Joe wants 2 at most.
+// How many pages the letter itself takes (rendered without the "What we
+// found" pages). Joe wants 2 at most.
 export async function letterPageCount(input: LetterPdfInput): Promise<number> {
-  const pdf = await renderScorecardPdf(input);
-  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length - 1;
+  const pdf = await renderScorecardPdf({ ...input, letterOnly: true });
+  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length;
 }

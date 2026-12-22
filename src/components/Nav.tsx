@@ -26,7 +26,7 @@ const menus: Menu[] = [
     items: [
       { href: "/free-guide", label: "The Book", note: "Social Media for Catholic Churches" },
       { href: "/house-of-studies", label: "House of Studies", note: "Free training for parish staff" },
-      { href: "/scorecard", label: "Parish Outreach Scorecard", note: "How well you reach new families" },
+      { href: "/scorecard", label: "Parish Invitation Scorecard", note: "How well people say yes when you ask" },
     ],
   },
 ];

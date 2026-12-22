@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Flag } from "lucide-react";
+import Reveal from "./Reveal";
 
 // A step-by-step framework on /parish (now the five invitation pieces), drawn as a roadmap: a navy road
 // with a dashed gold center line that winds back and forth between the
@@ -214,7 +215,11 @@ export default function TitheRoadmap({
                   </div>
                   {/* The step's visual, on the other side */}
                   <div className={`pl-[4.75rem] md:row-start-1 md:pl-0 ${right ? "md:col-start-1" : "md:col-start-2"}`}>
-                    {s.visual}
+                    <Reveal delayMs={120}>
+                      <div className="transition-transform duration-500 ease-out hover:-translate-y-1 hover:rotate-[0.4deg] motion-reduce:transition-none motion-reduce:hover:transform-none">
+                        {s.visual}
+                      </div>
+                    </Reveal>
                   </div>
                 </li>
               );

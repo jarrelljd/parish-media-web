@@ -7,8 +7,7 @@ import ScrollToBookingButton from "./ScrollToBookingButton";
 import { GROWTH_REVIEW_CALENDLY_URL } from "@/data/booking";
 import { PRIEST_TESTIMONIALS } from "@/data/priestTestimonials";
 import TitheRoadmap, { type RoadStep } from "./TitheRoadmap";
-import igGrid from "../../public/images/proof/st-joseph-instagram-grid.png";
-import homilyClip from "../../public/images/proof/core-four/homily-clip.jpg";
+import StepVideo from "./StepVideo";
 import flyer from "../../public/images/proof/core-four/flyer.jpg";
 import fbAdScreen from "../../public/images/proof/fb-ad-screen.jpg";
 import givingForm from "../../public/images/proof/st-joseph-giving-form.jpg";
@@ -78,8 +77,9 @@ const FAQS = [
   },
 ];
 
-// The five pieces from the Parish Invitation Scorecard, one milestone each
-// on the roadmap.
+// The five pieces on the roadmap (Joe, 2026-12-22): valuable content, ads,
+// flyers, giving, and a website that converts. Not identical to the
+// Scorecard's five pieces.
 function PieceVisual({ image, alt, caption }: { image: StaticImageData; alt: string; caption?: string }) {
   return (
     <figure className="mx-auto w-fit">
@@ -97,24 +97,21 @@ function PieceVisual({ image, alt, caption }: { image: StaticImageData; alt: str
 const STEPS: RoadStep[] = [
   {
     letter: "1",
-    title: "Post steadily",
-    body: "Three to five posts a week keep your parish in front of the people who already follow you, so they always know what’s going on.",
+    title: "Post valuable content consistently",
+    body: "Most parishes only post flyers, and a flyer asks without giving anything back. Homily clips are an easy way to give people something good every week, so they know and trust your parish before you ask.",
     visual: (
-      <PieceVisual
-        image={igGrid}
-        alt="St. Joseph Parish Instagram grid with homily clips, a festival flyer, and parish photos"
-        caption="St. Joseph, Los Banos, CA"
+      <StepVideo
+        frame="phone"
+        src="/videos/fr-dalton-homily-clip.mp4"
+        poster="/videos/fr-dalton-homily-clip.jpg"
+        label="A homily clip of Fr. Dalton Rodgers with captions"
+        caption="Fr. Dalton Rodgers, St. Joseph, Los Banos, CA"
+        sound
       />
     ),
   },
   {
     letter: "2",
-    title: "Give before you ask",
-    body: "Homily clips and parish life posts give people something good first. People say yes to a parish they already know and trust.",
-    visual: <PieceVisual image={homilyClip} alt="A homily clip from a parish priest posted on Instagram" />,
-  },
-  {
-    letter: "3",
     title: "Ask with ads",
     body: "Targeted Facebook and Instagram ads put your most important asks in front of parishioners and neighbors: a ministry, a volunteer role, an event.",
     visual: (
@@ -126,13 +123,13 @@ const STEPS: RoadStep[] = [
     ),
   },
   {
-    letter: "4",
+    letter: "3",
     title: "Flyers people answer",
     body: "Clean, good-looking flyers with one clear next step, so saying yes takes a few seconds.",
     visual: <PieceVisual image={flyer} alt="A parish event flyer with one clear way to sign up" />,
   },
   {
-    letter: "5",
+    letter: "4",
     title: "Make giving easy",
     body: "Online recurring giving should cover your parish’s monthly expenses. Full giving campaigns, filmed on site with your pastor, are part of Premium.",
     visual: (
@@ -140,6 +137,20 @@ const STEPS: RoadStep[] = [
         image={givingForm}
         alt="St. Joseph monthly giving page with gift amounts and a short sign-up form"
         caption="Giving page we built for St. Joseph, Los Banos"
+      />
+    ),
+  },
+  {
+    letter: "5",
+    title: "A website that gets people to say yes",
+    body: "Every ad and post should send people somewhere that works. A Plan Your Visit campaign goes to a Plan Your Visit form that works. A giving campaign goes to a giving page. A professional website turns interest into a\u00a0yes.",
+    visual: (
+      <StepVideo
+        frame="browser"
+        src="/videos/free-website-st-patrick-after.mp4"
+        poster="/images/free-website/st-patrick-after-poster.jpg"
+        label="St. Patrick’s parish website with Plan Your Visit and Give buttons"
+        caption="St. Patrick’s, South Hadley, MA"
       />
     ),
   },

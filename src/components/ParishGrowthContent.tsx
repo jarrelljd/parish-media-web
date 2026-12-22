@@ -16,16 +16,16 @@ import { FacebookLogo, InstagramLogo } from "./SocialIcons";
 
 // The main offer landing page (/parish). Reframed 2026-12-22 around the
 // Parish Invitation Scorecard: we build the five pieces that get people to
-// say yes (to ministries, volunteering, events, and giving). Two plans,
-// month to month (2026-12-22): Full $997 (the whole system) and Starter
-// $500 (organic content only, for small parishes). Lead with Full. No Plan Your Visit language (Joe doesn't
-// sell it). Giving campaigns need an on-site filming trip, so they are a
-// separate cost. /monthly-giving redirects here.
+// say yes (to ministries, volunteering, events, and giving). Three plans
+// (Joe, 2026-12-22): Website $250/mo (management only), Full $997/mo (the
+// whole system, the clear ideal choice), and Premium $30k/yr (adds the
+// on-site filming trip, giving campaigns, and Plan Your Visit campaigns).
+// /monthly-giving redirects here.
 
 const CALENDLY_URL = GROWTH_REVIEW_CALENDLY_URL;
 
-// The two plans (Joe, 2026-12-22). Starter is organic only, with less
-// volume, so Full stays the clear upgrade (ads, landing pages, website).
+// The three plans (Joe, 2026-12-22). Website and Premium frame Full as
+// the obvious choice.
 const FULL_PLAN = [
   "Up to 12 homily clips a month, edited and posted",
   "Steady weekly posts and flyers that make saying yes easy",
@@ -33,23 +33,28 @@ const FULL_PLAN = [
   "A landing page for every campaign, including a giving page with your giving form built in",
   "A complete website redesign, then we keep it up\u00a0to\u00a0date for\u00a0you",
 ];
-const STARTER_PLAN = [
-  "4 homily clips a month, edited and posted",
-  "2 connection posts a month",
-  "Clip, our flyer generator, so your flyers look great",
+const WEBSITE_PLAN = [
+  "We keep your parish website up\u00a0to\u00a0date",
+  "Send us changes and we make\u00a0them",
+];
+const PREMIUM_PLAN = [
+  "Everything in the full\u00a0system",
+  "We fly out to film your pastor and\u00a0parish",
+  "Recurring giving campaigns, filmed and\u00a0launched",
+  "Plan Your Visit campaigns that welcome\u00a0newcomers",
 ];
 
 const FAQS = [
   {
     question: "How much does it cost?",
     answer: [
-      "The full system is $997 a month: homily clips, posts, flyers, ads, landing pages, and your website. For smaller parishes, Starter is $500 a month for homily clips, connection posts, and Clip, our flyer generator, with no ads or website.",
-      "Both are month to month, and you can cancel anytime. Ad spend is separate and charged directly to your parish by Meta. Giving campaigns are quoted separately, since we fly out to film your pastor and parish for them.",
+      "Most parishes choose the full system at $997 a month: homily clips, posts, flyers, ads, landing pages, and your website. If you only need your website kept up to date, that’s $250 a month.",
+      "Premium is $30,000 a year. It adds an on-site filming trip with your pastor and parish, recurring giving campaigns, and Plan Your Visit campaigns. Ad spend is separate and charged directly to your parish by Meta.",
     ],
   },
   {
     question: "Is there a contract?",
-    answer: ["No. It’s month to month, and you can cancel anytime."],
+    answer: ["Not for the monthly plans. They’re month to month, and you can cancel anytime. Premium is a yearly plan."],
   },
   {
     question: "What do the ads ask people to do?",
@@ -129,7 +134,7 @@ const STEPS: RoadStep[] = [
   {
     letter: "5",
     title: "Make giving easy",
-    body: "Online recurring giving should cover your parish’s monthly expenses. Full giving campaigns, filmed on site with your pastor, are a separate project.",
+    body: "Online recurring giving should cover your parish’s monthly expenses. Full giving campaigns, filmed on site with your pastor, are part of Premium.",
     visual: (
       <PieceVisual
         image={givingForm}
@@ -413,18 +418,37 @@ export default function ParishGrowthContent() {
         }
       />
 
-      {/* Pricing: the full system first, Starter for smaller parishes */}
+      {/* Pricing: the full system in the middle as the clear choice */}
       <section className="bg-ink px-6 py-20 text-vellum sm:py-28">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           <div className="text-center">
             <h2 className={h2}>Pricing</h2>
-            <p className="mt-5 text-lg text-vellum/75">Month to month. Cancel&nbsp;anytime.</p>
+            <p className="mt-5 text-lg text-vellum/75">Monthly plans are month to month. Cancel&nbsp;anytime.</p>
           </div>
 
-          <div className="mx-auto mt-14 grid max-w-md gap-6 md:max-w-none md:grid-cols-[1.4fr_1fr] md:items-center">
-            {/* Full: the whole system */}
-            <div className="rounded-3xl bg-vellum px-8 py-10 text-ink shadow-2xl shadow-black/40 ring-2 ring-gilt-light sm:px-10">
-              <p className="font-serif text-3xl font-semibold">The full&nbsp;system</p>
+          <div className="mx-auto mt-14 grid max-w-md gap-6 lg:max-w-none lg:grid-cols-[1fr_1.35fr_1fr] lg:items-center">
+            {/* Website: management only */}
+            <div className="order-2 rounded-3xl px-8 py-10 ring-1 ring-vellum/20 lg:order-none">
+              <p className="font-serif text-3xl font-semibold">Website</p>
+              <p className="mt-1 text-vellum/60">Website management&nbsp;only</p>
+              <p className="mt-4 font-serif text-5xl font-medium text-gilt-light">
+                $250<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;month</span>
+              </p>
+              <ul className="mt-8 space-y-4">
+                {WEBSITE_PLAN.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-lg leading-snug">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-gilt-light" strokeWidth={3} aria-hidden="true" />
+                    <span className="text-pretty">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 text-pretty text-vellum/60">No content, ads, or&nbsp;campaigns.</p>
+            </div>
+
+            {/* Full: the whole system, the ideal choice */}
+            <div className="order-1 rounded-3xl bg-vellum px-8 py-10 text-ink shadow-2xl shadow-black/40 ring-2 ring-gilt-light sm:px-10 lg:order-none">
+              <p className="inline-block rounded-full bg-gilt-light px-4 py-1 text-sm font-semibold text-ink">Most parishes choose&nbsp;this</p>
+              <p className="mt-4 font-serif text-3xl font-semibold">The full&nbsp;system</p>
               <p className="mt-4 font-serif text-6xl font-medium text-lapis">
                 $997<span className="font-sans text-xl font-normal text-ink/60"> a&nbsp;month</span>
               </p>
@@ -438,28 +462,26 @@ export default function ParishGrowthContent() {
               </ul>
             </div>
 
-            {/* Starter: organic content only, for small parishes */}
-            <div className="rounded-3xl px-8 py-10 ring-1 ring-vellum/20 sm:px-10">
-              <p className="font-serif text-3xl font-semibold">Starter</p>
-              <p className="mt-1 text-vellum/60">For smaller&nbsp;parishes</p>
+            {/* Premium: on-site filming, giving and Plan Your Visit campaigns */}
+            <div className="order-3 rounded-3xl px-8 py-10 ring-1 ring-vellum/20 lg:order-none">
+              <p className="font-serif text-3xl font-semibold">Premium</p>
+              <p className="mt-1 text-vellum/60">For parishes ready to go&nbsp;all&nbsp;in</p>
               <p className="mt-4 font-serif text-5xl font-medium text-gilt-light">
-                $500<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;month</span>
+                $30,000<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;year</span>
               </p>
               <ul className="mt-8 space-y-4">
-                {STARTER_PLAN.map((item) => (
+                {PREMIUM_PLAN.map((item) => (
                   <li key={item} className="flex items-start gap-3 text-lg leading-snug">
                     <Check className="mt-1 h-5 w-5 shrink-0 text-gilt-light" strokeWidth={3} aria-hidden="true" />
                     <span className="text-pretty">{item}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-6 text-pretty text-vellum/60">No ads or website. Upgrade to the full system&nbsp;anytime.</p>
             </div>
           </div>
 
           <p className="mx-auto mt-12 max-w-xl text-center text-pretty text-vellum/60">
-            Ad spend is separate and charged directly to your parish by Meta.
-            Giving campaigns, which need an on&#8209;site filming trip, are quoted&nbsp;separately.
+            Ad spend is separate and charged directly to your parish by&nbsp;Meta.
           </p>
           <div className="mt-10 text-center">
             <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>

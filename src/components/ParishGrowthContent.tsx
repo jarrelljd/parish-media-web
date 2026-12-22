@@ -17,7 +17,7 @@ import { FacebookLogo, InstagramLogo } from "./SocialIcons";
 // The main offer landing page (/parish). Reframed 2026-12-22 around the
 // Parish Invitation Scorecard: we build the five pieces that get people to
 // say yes (to ministries, volunteering, events, and giving). Two plans,
-// month to month (2026-12-22): Full $2,000 (the whole system) and Starter
+// month to month (2026-12-22): Full $997 (the whole system) and Starter
 // $500 (organic content only, for small parishes). Lead with Full. No Plan Your Visit language (Joe doesn't
 // sell it). Giving campaigns need an on-site filming trip, so they are a
 // separate cost. /monthly-giving redirects here.
@@ -43,7 +43,7 @@ const FAQS = [
   {
     question: "How much does it cost?",
     answer: [
-      "The full system is $2,000 a month: homily clips, posts, flyers, ads, landing pages, and your website. For smaller parishes, Starter is $500 a month for homily clips, connection posts, and Clip, our flyer generator, with no ads or website.",
+      "The full system is $997 a month: homily clips, posts, flyers, ads, landing pages, and your website. For smaller parishes, Starter is $500 a month for homily clips, connection posts, and Clip, our flyer generator, with no ads or website.",
       "Both are month to month, and you can cancel anytime. Ad spend is separate and charged directly to your parish by Meta. Giving campaigns are quoted separately, since we fly out to film your pastor and parish for them.",
     ],
   },
@@ -426,7 +426,7 @@ export default function ParishGrowthContent() {
             <div className="rounded-3xl bg-vellum px-8 py-10 text-ink shadow-2xl shadow-black/40 ring-2 ring-gilt-light sm:px-10">
               <p className="font-serif text-3xl font-semibold">The full&nbsp;system</p>
               <p className="mt-4 font-serif text-6xl font-medium text-lapis">
-                $2,000<span className="font-sans text-xl font-normal text-ink/60"> a&nbsp;month</span>
+                $997<span className="font-sans text-xl font-normal text-ink/60"> a&nbsp;month</span>
               </p>
               <ul className="mt-8 space-y-4">
                 {FULL_PLAN.map((item) => (

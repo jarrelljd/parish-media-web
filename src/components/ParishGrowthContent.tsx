@@ -161,7 +161,7 @@ const STEPS: RoadStep[] = [
 const FEATURED = {
   stat: "65",
   label: "young adults asked about young adult events in 60 days",
-  pill: "Targeted ads plus steady posting",
+  how: "Targeted ads plus steady posting",
   who: "St. Patrick’s, South Hadley, MA",
 };
 const RESULTS = [
@@ -184,7 +184,7 @@ const VERSUS: [[string, string, string], string][] = [
 // everywhere so visitors learn what a button looks like.
 const BUTTON_BASE =
   "inline-flex items-center justify-center rounded-full px-10 py-4 text-base font-semibold shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0";
-const BUTTON = `${BUTTON_BASE} bg-lapis text-vellum shadow-lapis/30 hover:bg-lapis-deep`;
+const BUTTON = `${BUTTON_BASE} bg-lapis text-vellum shadow-ink/20 hover:bg-lapis-deep`;
 const BUTTON_GOLD = `${BUTTON_BASE} bg-gilt-light text-ink shadow-black/40 hover:bg-[#e0bf75]`;
 // Shorter label on phones so the button stays on one line
 const BUTTON_LABEL = (
@@ -213,7 +213,6 @@ function PlatformEmblem({
     "absolute flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-lg shadow-black/40 motion-safe:animate-emblem-react";
   return (
     <div className="relative motion-safe:animate-emblem-float" style={{ animationDelay: delay }}>
-      <span className={`absolute inset-0 opacity-50 blur-2xl ${shape}`} style={{ backgroundColor: color }} />
       <span
         className={`absolute inset-0 border-2 opacity-0 motion-safe:animate-emblem-halo ${shape}`}
         style={{ borderColor: color, animationDelay: delay }}
@@ -287,35 +286,31 @@ export default function ParishGrowthContent() {
         {/* Real results, right under the video: one featured result, then
             a slim row of supporting results */}
         <div className="mx-auto mt-12 max-w-5xl px-6 md:mt-16">
-          <div className="grid items-center gap-6 rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-8 py-10 text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-12 md:grid-cols-[auto_1fr] md:gap-12 md:py-12">
-            <p className="text-center font-serif text-8xl font-medium leading-none text-gilt-light sm:text-9xl md:text-left">
+          {/* Featured result set right on the page, no card or pill */}
+          <div className="mx-auto grid max-w-3xl items-center gap-4 md:grid-cols-[auto_1fr] md:gap-10">
+            <p className="text-center font-serif text-8xl font-medium leading-none text-lapis sm:text-9xl md:text-left">
               {FEATURED.stat}
             </p>
             <div className="text-center md:text-left">
-              <p className="text-balance font-serif text-3xl font-medium leading-tight sm:text-4xl">
+              <p className="text-balance font-serif text-3xl font-medium leading-tight text-ink sm:text-4xl">
                 {FEATURED.label}
               </p>
-              <p className="mt-4 inline-block rounded-full bg-gilt-light px-4 py-1.5 text-base font-semibold text-ink">
-                {FEATURED.pill}
-              </p>
-              <p className="mt-5 text-pretty text-base text-vellum/65">
-                {FEATURED.who}
+              <p className="mt-3 text-pretty text-lg text-ink/60">
+                {FEATURED.who}. {FEATURED.how}.
               </p>
             </div>
           </div>
 
-          <dl className="mt-6 grid gap-4 sm:grid-cols-3 sm:gap-5">
+          {/* Supporting results as plain lines, not a row of stat cards */}
+          <ul className="mx-auto mt-10 max-w-3xl space-y-5 px-2">
             {RESULTS.map((f) => (
-              <div key={f.who} className="rounded-2xl bg-white px-6 py-8 text-center shadow-lg shadow-ink/5 ring-1 ring-ink/5">
-                <dt className="sr-only">{f.who}</dt>
-                <dd>
-                  <span className="block font-serif text-5xl font-medium text-lapis">{f.stat}</span>
-                  <span className="mx-auto mt-3 block max-w-[15rem] text-balance text-ink/80">{f.label}</span>
-                  <span className="mx-auto mt-3 block max-w-[15rem] text-balance text-sm text-ink/50">{f.who}</span>
-                </dd>
-              </div>
+              <li key={f.who} className="text-pretty text-lg leading-snug text-ink/80">
+                <strong className="font-serif text-2xl font-semibold text-lapis">{f.stat}</strong>{" "}
+                {f.label}.{" "}
+                <span className="text-ink/55">{f.who}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
 
         <div className="mx-auto mt-12 max-w-3xl px-6 text-center md:mt-14">
@@ -458,8 +453,8 @@ export default function ParishGrowthContent() {
 
             {/* Full: the whole system, the ideal choice */}
             <div className="order-1 rounded-3xl bg-vellum px-8 py-10 text-ink shadow-2xl shadow-black/40 ring-2 ring-gilt-light sm:px-10 lg:order-none">
-              <p className="inline-block rounded-full bg-gilt-light px-4 py-1 text-sm font-semibold text-ink">Most parishes choose&nbsp;this</p>
-              <p className="mt-4 font-serif text-3xl font-semibold">The full&nbsp;system</p>
+              <p className="font-semibold text-gold-deep">Recommended</p>
+              <p className="mt-1 font-serif text-3xl font-semibold">The full&nbsp;system</p>
               <p className="mt-4 font-serif text-6xl font-medium text-lapis">
                 $997<span className="font-sans text-xl font-normal text-ink/60"> a&nbsp;month</span>
               </p>

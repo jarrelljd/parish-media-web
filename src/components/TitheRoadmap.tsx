@@ -203,7 +203,7 @@ export default function TitheRoadmap({
                         pinRefs.current[i] = el;
                       }}
                       className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif text-2xl font-semibold ring-4 transition-all duration-500 motion-reduce:transition-none ${
-                        on ? "scale-110 bg-gilt-light text-ink ring-lapis shadow-lg shadow-gilt/40" : "bg-vellum text-lapis ring-lapis/25"
+                        on ? "scale-110 bg-gilt-light text-ink ring-lapis shadow-md shadow-ink/20" : "bg-vellum text-lapis ring-lapis/25"
                       }`}
                     >
                       {s.letter}
@@ -231,7 +231,7 @@ export default function TitheRoadmap({
             <span
               ref={endRef}
               className={`relative z-10 flex h-16 w-16 shrink-0 items-center justify-center rounded-full ring-4 ring-lapis transition-all duration-500 motion-reduce:transition-none ${
-                arrived ? "scale-110 bg-gilt-light text-ink shadow-lg shadow-gilt/40" : "bg-vellum text-lapis"
+                arrived ? "scale-110 bg-gilt-light text-ink shadow-md shadow-ink/20" : "bg-vellum text-lapis"
               }`}
             >
               <Flag className="h-7 w-7" aria-hidden="true" />

@@ -13,7 +13,9 @@ export default function ParishGrowthPage() {
     <>
       {/* Scale this page to 90% (everything is sized in rem), so it feels
           less zoomed in. Only applies while /parish is mounted. */}
-      <style>{`html{font-size:90%}`}</style>
+      {/* Trial (2026-12-22): EB Garamond headings on this page only, in
+          place of Fraunces. Roll out site-wide if Joe likes it. */}
+      <style>{`html{font-size:90%} main{--font-fraunces:var(--font-garamond)}`}</style>
       {/* Landing page: no nav links, just a booking CTA bar so visitors stay focused. */}
       <BookingAnnouncementBar />
       <main className="flex flex-1 flex-col">

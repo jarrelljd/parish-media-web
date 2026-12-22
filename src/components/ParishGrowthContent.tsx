@@ -1,143 +1,167 @@
 import type { ReactNode } from "react";
 import Image, { type StaticImageData } from "next/image";
-import { ArrowRight, Check, Heart, MessageCircle, ThumbsUp, X } from "lucide-react";
+import Link from "next/link";
+import { Check, Heart, MessageCircle, ThumbsUp, X } from "lucide-react";
 import CalendlyEmbed from "./CalendlyEmbed";
 import ScrollToBookingButton from "./ScrollToBookingButton";
 import { GROWTH_REVIEW_CALENDLY_URL } from "@/data/booking";
-import { planYourVisitProof, proofFacts } from "@/data/method";
 import { PRIEST_TESTIMONIALS } from "@/data/priestTestimonials";
 import TitheRoadmap, { type RoadStep } from "./TitheRoadmap";
-import {
-  FilmAndBuildVisual,
-  GivingAdVisual,
-  GoalThermometerVisual,
-  ThankYouVideoVisual,
-} from "./GivingMockups";
-import reportOnLaptop from "../../public/images/proof/report-on-laptop.png";
-import igPhoneScreen from "../../public/images/proof/ig-phone-screen.jpg";
+import igGrid from "../../public/images/proof/st-joseph-instagram-grid.png";
+import homilyClip from "../../public/images/proof/core-four/homily-clip.jpg";
+import flyer from "../../public/images/proof/core-four/flyer.jpg";
 import fbAdScreen from "../../public/images/proof/fb-ad-screen.jpg";
 import givingForm from "../../public/images/proof/st-joseph-giving-form.jpg";
 import { FacebookLogo, InstagramLogo } from "./SocialIcons";
 
-// The Parish Growth and Giving landing page (/parish). One offer: weekly
-// content that builds trust, then ads that invite local families to visit,
-// get involved, and give monthly. /monthly-giving redirects here.
+// The main offer landing page (/parish). Reframed 2026-12-22 around the
+// Parish Invitation Scorecard: we build the five pieces that get people to
+// say yes (to ministries, volunteering, events, and giving). Two plans,
+// month to month (2026-12-22): Full $2,000 (the whole system) and Starter
+// $500 (organic content only, for small parishes). Lead with Full. No Plan Your Visit language (Joe doesn't
+// sell it). Giving campaigns need an on-site filming trip, so they are a
+// separate cost. /monthly-giving redirects here.
 
 const CALENDLY_URL = GROWTH_REVIEW_CALENDLY_URL;
+
+// The two plans (Joe, 2026-12-22). Starter is organic only, with less
+// volume, so Full stays the clear upgrade (ads, landing pages, website).
+const FULL_PLAN = [
+  "Up to 12 homily clips a month, edited and posted",
+  "Steady weekly posts and flyers that make saying yes easy",
+  "15 targeted ad campaigns a year for your ministries, volunteer roles, and events",
+  "A landing page for every campaign, including a giving page with your giving form built in",
+  "A complete website redesign, then we keep it up\u00a0to\u00a0date for\u00a0you",
+];
+const STARTER_PLAN = [
+  "4 homily clips a month, edited and posted",
+  "2 connection posts a month",
+  "Clip, our flyer generator, so your flyers look great",
+];
 
 const FAQS = [
   {
     question: "How much does it cost?",
     answer: [
-      "It depends on your parish’s goals, size, and the level of support you need. We’ll walk through the plans on the call and give you a clear investment before anything moves forward. Ad spend is always paid by the parish.",
+      "The full system is $2,000 a month: homily clips, posts, flyers, ads, landing pages, and your website. For smaller parishes, Starter is $500 a month for homily clips, connection posts, and Clip, our flyer generator, with no ads or website.",
+      "Both are month to month, and you can cancel anytime. Ad spend is separate and charged directly to your parish by Meta. Giving campaigns are quoted separately, since we fly out to film your pastor and parish for them.",
     ],
   },
   {
-    question: "We already have online giving. How is this different?",
+    question: "Is there a contract?",
+    answer: ["No. It’s month to month, and you can cancel anytime."],
+  },
+  {
+    question: "What do the ads ask people to do?",
     answer: [
-      "Most parish giving pages are buried on the website, and no one is ever sent to them. We send the right people to a clean page with a simple form, so they actually give.",
+      "Whatever matters most to your parish right now: join a ministry, fill a volunteer role, come to an event or retreat, or tour your school. That’s 15 campaigns a year.",
     ],
   },
   {
     question: "We’re already too busy. How would we manage this?",
     answer: [
-      "You shouldn’t have to manage it. We handle the strategy, filming, editing, ads, and reporting. Your pastor’s main commitment is the filming visit and approving the message before launch.",
-      "Your staff help us know about parish events and respond when interested people raise their hands.",
+      "You shouldn’t have to manage it. We handle the strategy, editing, posting, flyers, ads, and your website.",
+      "Your staff let us know what’s coming up and welcome the people who say yes.",
     ],
   },
   {
     question:
       "We have other priorities right now. Why should this be one of them?",
     answer: [
-      "This isn’t another project for your staff to run. It’s a system that helps more people discover what your parish already offers and take a clear next step, from planning a visit to giving monthly.",
-      "If reaching young families and steadying your budget are priorities, this gives your parish a practical way to do both.",
+      "This isn’t another project for your staff to run. It helps more of your people see what your parish already offers and say yes to it, from joining a ministry to giving monthly.",
     ],
   },
 ];
 
-// The TITHE Framework, one milestone per letter on the roadmap. Covers the
-// whole system: weekly content (Tell), ads (Invite), and the giving campaign.
+// The five pieces from the Parish Invitation Scorecard, one milestone each
+// on the roadmap.
+function PieceVisual({ image, alt, caption }: { image: StaticImageData; alt: string; caption?: string }) {
+  return (
+    <figure className="mx-auto w-fit">
+      <Image
+        src={image}
+        alt={alt}
+        sizes="(min-width: 640px) 300px, 70vw"
+        className="mx-auto h-72 w-auto max-w-full rounded-2xl object-contain shadow-2xl shadow-ink/20 ring-1 ring-ink/5 sm:h-80"
+      />
+      {caption && <figcaption className="mt-3 text-center text-sm text-ink/55">{caption}</figcaption>}
+    </figure>
+  );
+}
+
 const STEPS: RoadStep[] = [
   {
-    letter: "T",
-    title: "Tell the story",
-    body: "We fly in and film your pastor and parish. Then every week we post homily clips and parish life, so local families get to know, like, and trust your parish.",
-    // B-roll: Joe filming with the Bishop of Reno.
-    visual: <FilmAndBuildVisual videoSrc="/videos/bishop-reno-broll.mp4" poster="/videos/bishop-reno-broll.jpg" />,
-  },
-  {
-    letter: "I",
-    title: "Invite",
-    body: "Targeted Facebook and Instagram ads invite local families to plan a visit, come to events, and give monthly on a clean page that’s easy to use on a phone.",
-    visual: <GivingAdVisual />,
-  },
-  {
-    letter: "T",
-    title: "Track",
-    body: "Pixel tracking on every visit, sign-up, and gift shows exactly which ads bring people in.",
+    letter: "1",
+    title: "Post steadily",
+    body: "Three to five posts a week keep your parish in front of the people who already follow you, so they always know what’s going on.",
     visual: (
-      <Image
-        src={reportOnLaptop}
-        alt="Ad results dashboard on a laptop showing every response tracked"
-        sizes="(min-width: 640px) 420px, 80vw"
-        className="mx-auto h-56 w-auto max-w-full object-contain drop-shadow-xl sm:h-72"
+      <PieceVisual
+        image={igGrid}
+        alt="St. Joseph Parish Instagram grid with homily clips, a festival flyer, and parish photos"
+        caption="St. Joseph, Los Banos, CA"
       />
     ),
   },
   {
-    letter: "H",
-    title: "Hit the goal",
-    body: "We refresh ads before they go stale, and a goal thermometer shows parishioners how many families have joined, inspiring others to join too.",
-    visual: <GoalThermometerVisual />,
+    letter: "2",
+    title: "Give before you ask",
+    body: "Homily clips and parish life posts give people something good first. People say yes to a parish they already know and trust.",
+    visual: <PieceVisual image={homilyClip} alt="A homily clip from a parish priest posted on Instagram" />,
   },
   {
-    letter: "E",
-    title: "Express thanks",
-    body: "Every new monthly donor gets a personal thank-you video from their pastor, sent by text.",
-    visual: <ThankYouVideoVisual />,
+    letter: "3",
+    title: "Ask with ads",
+    body: "Targeted Facebook and Instagram ads put your most important asks in front of parishioners and neighbors: a ministry, a volunteer role, an event.",
+    visual: (
+      <PieceVisual
+        image={fbAdScreen}
+        alt="Facebook ad inviting St. Patrick parishioners and friends to the annual parish picnic"
+        caption="St. Patrick’s, South Hadley, MA"
+      />
+    ),
   },
+  {
+    letter: "4",
+    title: "Flyers people answer",
+    body: "Clean, good-looking flyers with one clear next step, so saying yes takes a few seconds.",
+    visual: <PieceVisual image={flyer} alt="A parish event flyer with one clear way to sign up" />,
+  },
+  {
+    letter: "5",
+    title: "Make giving easy",
+    body: "Online recurring giving should cover your parish’s monthly expenses. Full giving campaigns, filmed on site with your pastor, are a separate project.",
+    visual: (
+      <PieceVisual
+        image={givingForm}
+        alt="St. Joseph monthly giving page with gift amounts and a short sign-up form"
+        caption="Giving page we built for St. Joseph, Los Banos"
+      />
+    ),
+  },
+];
+
+// Results under the video: one featured, three supporting. All approved
+// for the scorecard letter (src/data/scorecard.ts) or the homepage.
+const FEATURED = {
+  stat: "65",
+  label: "young adults asked about young adult events in 60 days",
+  pill: "Targeted ads plus steady posting",
+  who: "St. Patrick’s, South Hadley, MA",
+};
+const RESULTS = [
+  { stat: "2×", label: "monthly recurring giving in a week, after a proper giving page", who: "St. Joseph, Los Banos, CA" },
+  { stat: "0→320", label: "Instagram followers in the first 30 days", who: "Ss. John & James, West Warwick, RI" },
+  { stat: "$2–3", label: "per sign-up from our ads", who: "Typical for the parishes we work with" },
 ];
 
 // Us vs. a staff member. Our side is [before, bold, after] so the key words
 // stand out, like the comparison cards it's modeled on.
 const VERSUS: [[string, string, string], string][] = [
-  [["Every post is made to ", "nurture your parishioners", ""], "Things get posted because someone asked, with no strategy"],
-  [["", "Helpful videos from your pastor", ", like homily clips"], "No time or editing help, so videos rarely get made"],
-  [["A ", "proven strategy", " from a Catholic creator, tested in 12+ dioceses"], "No real plan, and no social media training"],
-  [["", "No potential wasted:", " ads reach every local family, backed by steady posts"], "Huge potential missed, while everyone nearby is on their phones"],
-  [["A ", "clean giving page", " anyone can join from their phone"], "Online giving buried on the website, where no one is sent"],
-];
-
-// Nurture, then ask: the whole system as three real phone screens, the
-// path a local family takes from following the parish to giving monthly.
-const SYSTEM: {
-  title: string;
-  body: string;
-  who: string;
-  image: StaticImageData;
-  alt: string;
-}[] = [
-  {
-    title: "Nurture",
-    body: "Weekly homily clips and parish posts, so local families get to know, like, and trust your parish.",
-    who: "St. Joseph, Los Banos, CA",
-    image: igPhoneScreen,
-    alt: "St. Joseph Catholic Parish Instagram profile with 941 followers and a grid of homily clips and parish photos",
-  },
-  {
-    title: "Ask",
-    body: "Targeted Facebook and Instagram ads invite them to plan a visit, come to an event, or get involved.",
-    who: "St. Patrick’s, South Hadley, MA",
-    image: fbAdScreen,
-    alt: "Facebook ad inviting St. Patrick parishioners and friends to the annual parish picnic",
-  },
-  {
-    title: "Give monthly",
-    body: "One of those asks is monthly giving, on a clean page anyone can join from their phone.",
-    who: "St. Joseph, Los Banos, CA",
-    image: givingForm,
-    alt: "St. Joseph monthly giving page with gift amounts and a short sign-up form",
-  },
+  [["", "Posts go out every week", ", on a plan"], "Posts go out when someone has time"],
+  [["", "Helpful videos from your pastor", ", like homily clips"], "No time or editing help, so videos rarely get made"],
+  [["", "Targeted ads", " for the asks that matter most"], "No ads, or a boosted post now and then"],
+  [["Flyers that ", "make saying yes easy", ""], "Flyers made in a rush that people scroll past"],
+  [["A ", "proven strategy", " from a Catholic creator, tested in 12+ dioceses"], "No real plan, and no social media training"],
 ];
 
 // Pill buttons: navy on light sections, gold on dark ones. Same shape
@@ -194,12 +218,12 @@ export default function ParishGrowthContent() {
         <div className="bg-ink px-6 pt-14 sm:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="text-balance font-serif text-[2.2rem] font-medium leading-[1.08] text-vellum motion-safe:animate-fade-up sm:text-6xl">
-              Reach More Young Families and Grow Monthly Giving at Your Catholic&nbsp;Parish
+              Get More People to Say Yes to Your Catholic&nbsp;Parish
             </h1>
             <p className="mx-auto mt-5 max-w-3xl text-balance text-lg text-vellum/80 motion-safe:animate-fade-up" style={{ animationDelay: "240ms" }}>
-              Weekly content that builds trust, then Facebook and Instagram
-              ads that invite local families to visit, get involved, and
-              give&nbsp;monthly.
+              Homily clips and steady posts that build trust, then Facebook
+              and Instagram ads that invite people to join a ministry,
+              volunteer, come to events, and&nbsp;give.
             </p>
           </div>
         </div>
@@ -249,23 +273,23 @@ export default function ParishGrowthContent() {
         <div className="mx-auto mt-12 max-w-5xl px-6 md:mt-16">
           <div className="grid items-center gap-6 rounded-3xl bg-linear-to-br from-lapis to-lapis-deep px-8 py-10 text-vellum shadow-2xl shadow-lapis/30 ring-1 ring-white/5 sm:px-12 md:grid-cols-[auto_1fr] md:gap-12 md:py-12">
             <p className="text-center font-serif text-8xl font-medium leading-none text-gilt-light sm:text-9xl md:text-left">
-              {planYourVisitProof.stat}
+              {FEATURED.stat}
             </p>
             <div className="text-center md:text-left">
               <p className="text-balance font-serif text-3xl font-medium leading-tight sm:text-4xl">
-                {planYourVisitProof.label}
+                {FEATURED.label}
               </p>
               <p className="mt-4 inline-block rounded-full bg-gilt-light px-4 py-1.5 text-base font-semibold text-ink">
-                {`On only ${planYourVisitProof.spend} in ad spend`}
+                {FEATURED.pill}
               </p>
               <p className="mt-5 text-pretty text-base text-vellum/65">
-                {planYourVisitProof.who}
+                {FEATURED.who}
               </p>
             </div>
           </div>
 
           <dl className="mt-6 grid gap-4 sm:grid-cols-3 sm:gap-5">
-            {proofFacts.map((f) => (
+            {RESULTS.map((f) => (
               <div key={f.who} className="rounded-2xl bg-white px-6 py-8 text-center shadow-lg shadow-ink/5 ring-1 ring-ink/5">
                 <dt className="sr-only">{f.who}</dt>
                 <dd>
@@ -318,8 +342,8 @@ export default function ParishGrowthContent() {
             <h2 className={h2}>&ldquo;But we already have someone posting on our social&nbsp;media.&rdquo;</h2>
             <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-relaxed text-ink/70">
               We don&rsquo;t doubt it. But they&rsquo;re posting as an extra
-              admin task, with no targeted ads and no real strategy to bring
-              new young families&nbsp;in.
+              admin task, with no targeted ads and no real plan to get people
+              to say&nbsp;yes.
             </p>
           </div>
 
@@ -361,9 +385,9 @@ export default function ParishGrowthContent() {
             </p>
             <p className="mt-3 font-serif text-6xl font-medium text-lapis sm:text-7xl">Ministry.</p>
             <p className="mx-auto mt-5 max-w-lg text-balance text-lg leading-relaxed text-ink/75">
-              We bring in people ready to plan a visit, come to an event, get
-              involved, or give monthly. Your staff member welcomes them and gets them over
-              the finish line. It&rsquo;s a perfect role for a communications&nbsp;person.
+              We get people ready to join a ministry, volunteer, come to an
+              event, or give. Your staff member welcomes them and gets them
+              over the finish line. It&rsquo;s a perfect role for a communications&nbsp;person.
             </p>
           </div>
 
@@ -373,76 +397,75 @@ export default function ParishGrowthContent() {
         </div>
       </section>
 
-      {/* The system: nurture first, then ask. Three real phone screens in a
-          row (desktop), or phone-beside-text rows (mobile). Giving is the
-          last step, so it gets the gold ring. */}
-      <section className="bg-ink px-6 py-20 text-vellum sm:py-28 lg:px-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className={h2}>Nurture first. Then&nbsp;ask.</h2>
-            <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-relaxed text-vellum/75">
-              People say yes to a parish they already know and trust. So we
-              build that trust every week, then ask with targeted&nbsp;ads.
-            </p>
+      {/* The five pieces from the Parish Invitation Scorecard */}
+      <TitheRoadmap
+        heading={<>The 5 pieces that get people to say&nbsp;yes</>}
+        subheading={<>Nurture first, then ask. These are the five pieces our Parish Invitation Scorecard measures, and we build them for&nbsp;you.</>}
+        steps={STEPS}
+        destination={<>More people saying yes when your parish&nbsp;asks</>}
+        after={
+          <p className="mt-16 text-center text-lg text-ink/70">
+            Not sure which pieces you&rsquo;re missing?{" "}
+            <Link href="/scorecard" className="font-semibold text-lapis underline decoration-gilt decoration-2 underline-offset-4 hover:text-lapis-deep">
+              Take the free Parish Invitation&nbsp;Scorecard
+            </Link>
+          </p>
+        }
+      />
+
+      {/* Pricing: the full system first, Starter for smaller parishes */}
+      <section className="bg-ink px-6 py-20 text-vellum sm:py-28">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center">
+            <h2 className={h2}>Pricing</h2>
+            <p className="mt-5 text-lg text-vellum/75">Month to month. Cancel&nbsp;anytime.</p>
           </div>
 
-          <ol className="mx-auto mt-14 grid max-w-md gap-4 md:max-w-none md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-start md:gap-6">
-            {SYSTEM.map((step, i) => {
-              const last = i === SYSTEM.length - 1;
-              return (
-                <li key={step.title} className="contents">
-                  <div className="flex items-center gap-5 md:flex-col md:items-center md:gap-0 md:text-center">
-                    <div
-                      className={`relative aspect-[9/17] w-28 shrink-0 overflow-hidden rounded-[1.3rem] border-[5px] border-black/70 bg-black shadow-2xl sm:w-32 md:w-52 md:rounded-[1.8rem] md:border-[6px] ${
-                        last ? "shadow-gilt/30 ring-2 ring-gilt-light" : "shadow-black/50 ring-1 ring-vellum/15"
-                      }`}
-                    >
-                      <Image
-                        src={step.image}
-                        alt={step.alt}
-                        fill
-                        sizes="(min-width: 768px) 208px, 128px"
-                        className="object-cover object-top"
-                      />
-                    </div>
-                    <div className="md:mt-7">
-                      <p className={`font-semibold ${last ? "text-gilt-light" : "text-vellum/55"}`}>Step {i + 1}</p>
-                      <h3 className={`mt-1 font-serif text-2xl font-semibold sm:text-3xl ${last ? "text-gilt-light" : ""}`}>
-                        {step.title}
-                      </h3>
-                      <p className="mt-2 text-pretty leading-relaxed text-vellum/75 md:mx-auto md:max-w-[17rem] md:text-lg">
-                        {step.body}
-                      </p>
-                      <p className="mt-2 text-sm text-vellum/45">{step.who}</p>
-                    </div>
-                  </div>
-                  {!last && (
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="ml-11 h-6 w-6 rotate-90 text-gilt-light sm:ml-[3.25rem] md:ml-0 md:mt-44 md:rotate-0"
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <div className="mx-auto mt-14 grid max-w-md gap-6 md:max-w-none md:grid-cols-[1.4fr_1fr] md:items-center">
+            {/* Full: the whole system */}
+            <div className="rounded-3xl bg-vellum px-8 py-10 text-ink shadow-2xl shadow-black/40 ring-2 ring-gilt-light sm:px-10">
+              <p className="font-serif text-3xl font-semibold">The full&nbsp;system</p>
+              <p className="mt-4 font-serif text-6xl font-medium text-lapis">
+                $2,000<span className="font-sans text-xl font-normal text-ink/60"> a&nbsp;month</span>
+              </p>
+              <ul className="mt-8 space-y-4">
+                {FULL_PLAN.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-lg leading-snug">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-emerald-600" strokeWidth={3} aria-hidden="true" />
+                    <span className="text-pretty">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {/* Where the system leads */}
-          <div className="mx-auto mt-16 max-w-xl border-t border-vellum/15 pt-10 text-center">
-            <p className="font-semibold text-vellum/60">Our goal for your parish</p>
-            <p className="mt-2 font-serif text-5xl font-medium text-gilt-light sm:text-6xl">$5,000 a&nbsp;month</p>
-            <p className="mt-2 text-lg text-vellum/75">in new, recurring&nbsp;giving</p>
+            {/* Starter: organic content only, for small parishes */}
+            <div className="rounded-3xl px-8 py-10 ring-1 ring-vellum/20 sm:px-10">
+              <p className="font-serif text-3xl font-semibold">Starter</p>
+              <p className="mt-1 text-vellum/60">For smaller&nbsp;parishes</p>
+              <p className="mt-4 font-serif text-5xl font-medium text-gilt-light">
+                $500<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;month</span>
+              </p>
+              <ul className="mt-8 space-y-4">
+                {STARTER_PLAN.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-lg leading-snug">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-gilt-light" strokeWidth={3} aria-hidden="true" />
+                    <span className="text-pretty">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 text-pretty text-vellum/60">No ads or website. Upgrade to the full system&nbsp;anytime.</p>
+            </div>
+          </div>
+
+          <p className="mx-auto mt-12 max-w-xl text-center text-pretty text-vellum/60">
+            Ad spend is separate and charged directly to your parish by Meta.
+            Giving campaigns, which need an on&#8209;site filming trip, are quoted&nbsp;separately.
+          </p>
+          <div className="mt-10 text-center">
+            <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
           </div>
         </div>
       </section>
-
-      {/* The TITHE Framework: five milestones on a winding roadmap */}
-      <TitheRoadmap
-        heading={<>Our 5-step T.I.T.H.E.&nbsp;Framework</>}
-        subheading={<>The whole system, step by step. Top&#8209;tier digital marketing, the kind parishes rarely have, built around your&nbsp;pastor.</>}
-        steps={STEPS}
-        destination={<>Goal: $5,000 a month in recurring&nbsp;giving</>}
-      />
 
       {/* Before you book + Calendly */}
       <section id="book" className="scroll-mt-20 px-6 py-16 sm:py-24">

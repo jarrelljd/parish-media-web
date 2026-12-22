@@ -5,7 +5,7 @@ const columns = [
   {
     title: "Services",
     links: [
-      { href: "/parish", label: "Social Media" },
+      { href: "/parish", label: "Parish Engagement" },
       { href: "/free-website", label: "Free Website Redesign" },
       { href: "/results", label: "Results" },
     ],

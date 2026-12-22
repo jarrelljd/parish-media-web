@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Flag } from "lucide-react";
 
-// The TITHE Framework on /parish, drawn as a roadmap: a navy road
+// A step-by-step framework on /parish (now the five invitation pieces), drawn as a roadmap: a navy road
 // with a dashed gold center line that winds back and forth between the
 // steps (steps alternate sides on desktop), from "Day 1" to a "Day 90"
 // destination. The road paves itself as the visitor scrolls, and each
@@ -26,11 +26,19 @@ export default function TitheRoadmap({
   subheading,
   steps,
   destination,
+  startLabel,
+  endLabel,
+  after,
 }: {
   heading: ReactNode;
   subheading: ReactNode;
   steps: RoadStep[];
   destination: ReactNode;
+  // Optional chips at the start and end of the road (e.g. "Day 1", "Day 90").
+  startLabel?: string;
+  endLabel?: string;
+  // Optional content under the destination (e.g. a link).
+  after?: ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -168,10 +176,12 @@ export default function TitheRoadmap({
             </svg>
           )}
 
-          {/* Day 1: where the road begins */}
-          <span className="absolute left-0 top-0 rounded-full bg-lapis px-3 py-1 text-sm font-semibold text-vellum shadow">
-            Day 1
-          </span>
+          {/* Where the road begins */}
+          {startLabel && (
+            <span className="absolute left-0 top-0 rounded-full bg-lapis px-3 py-1 text-sm font-semibold text-vellum shadow">
+              {startLabel}
+            </span>
+          )}
 
           <ol className="relative space-y-16 md:space-y-24">
             {steps.map((s, i) => {
@@ -222,11 +232,14 @@ export default function TitheRoadmap({
               <Flag className="h-7 w-7" aria-hidden="true" />
             </span>
             <div className="md:mt-4">
-              <span className="inline-block rounded-full bg-lapis px-3 py-1 text-sm font-semibold text-vellum">Day 90</span>
-              <p className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">{destination}</p>
+              {endLabel && (
+                <span className="mb-2 inline-block rounded-full bg-lapis px-3 py-1 text-sm font-semibold text-vellum">{endLabel}</span>
+              )}
+              <p className="font-serif text-2xl font-semibold text-ink sm:text-3xl">{destination}</p>
             </div>
           </div>
         </div>
+        {after}
       </div>
     </section>
   );

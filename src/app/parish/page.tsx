@@ -3,9 +3,9 @@ import BookingAnnouncementBar from "@/components/BookingAnnouncementBar";
 import ParishGrowthContent from "@/components/ParishGrowthContent";
 
 export const metadata: Metadata = {
-  title: "Parish Growth and Giving | Parish Media Company",
+  title: "Get More People to Say Yes | Parish Media Company",
   description:
-    "Weekly content and targeted Facebook and Instagram ads that help Catholic parishes reach more young families and grow monthly, recurring giving.",
+    "Homily clips, steady posts, flyers, targeted Facebook and Instagram ads, and a new website that help Catholic parishes get more people to say yes. Month to month, cancel anytime.",
 };
 
 export default function ParishGrowthPage() {

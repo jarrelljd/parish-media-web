@@ -16,7 +16,7 @@ const menus: Menu[] = [
     id: "services",
     label: "Services",
     items: [
-      { href: "/parish", label: "Social Media", note: "Weekly content, targeted ads, monthly giving" },
+      { href: "/parish", label: "Parish Engagement", note: "Homily clips, flyers, ads, and your website" },
       { href: "/free-website", label: "Free Website Redesign", note: "A new parish website in 72 hours" },
     ],
   },

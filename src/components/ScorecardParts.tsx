@@ -188,7 +188,7 @@ export function CategoryBars({ report }: { report: ScorecardReport }) {
             <span className="font-medium text-navy">{c.label}</span>
             <span className="shrink-0 text-sm tabular-nums text-navy/60">
               <span className={`mr-2 text-sm font-semibold ${tierText[c.tier]}`}>
-                {tierLabel[c.tier]}
+                {c.checked === false ? "Not checked yet" : `Grade ${c.grade}`}
               </span>
               {c.points}/{c.max}
             </span>

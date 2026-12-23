@@ -28,6 +28,7 @@ const samples: Record<"low" | "mid" | "high", { label: string; answers: Scorecar
       signupHow: "office",
       flyerMaker: "word",
       onlineGiving: "none",
+      site: { url: "https://stmaryspringfield.org", mobile: false, give: false, signup: false, current: true },
     },
   },
   mid: {
@@ -47,6 +48,7 @@ const samples: Record<"low" | "mid" | "high", { label: string; answers: Scorecar
       signupHow: "paper",
       flyerMaker: "ai",
       onlineGiving: "under25",
+      site: { url: "https://stmaryspringfield.org", mobile: true, give: false, signup: false, current: true },
     },
   },
   high: {
@@ -66,6 +68,7 @@ const samples: Record<"low" | "mid" | "high", { label: string; answers: Scorecar
       signupHow: "metaForm",
       flyerMaker: "designer",
       onlineGiving: "most",
+      site: { url: "https://stmaryspringfield.org", mobile: true, give: true, signup: true, current: true },
     },
   },
 };

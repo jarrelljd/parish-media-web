@@ -8,12 +8,23 @@
 // Your Visit campaigns). Old report links carry the old answers; parseAnswers
 // in src/lib/scorecard.ts maps them.
 //
+// Aligned 2026-12-23 (Joe) with the five pieces on /parish, same names,
+// same order: valuable content posted consistently, ads, flyers, giving, and
+// the website. The old "steady posting" and "give before you ask" pieces are
+// now one piece; their questions stay and count half.
+//
 // Points add up to 100, 20 per piece:
-//   Steady posting      = frequency 10 + followers per attendee 5 + growth 5
-//   Give before you ask = homily clips 8 + main content 4 + engagement 8
-//   Ads that invite     = ads 20
-//   Flyers people answer = how flyers are made 8 + how people sign up 6 + who answers 6
-//   Online giving       = share of monthly expenses online recurring giving covers 20
+//   Post valuable content consistently = (frequency 10 + followers per
+//       attendee 5 + growth 5 + homily clips 8 + main content 4 +
+//       engagement 8) / 2
+//   Ask with ads         = ads 20
+//   Flyers people answer = how flyers are made 8 + how people sign up 6 + who answers 6,
+//       capped at WEAK_FLYERS_MAX (a D) when flyers are AI-made or Word/bulletin scans
+//   Make giving easy     = share of monthly expenses online recurring giving covers 20
+//   A website that gets people to say yes = our own check of their homepage,
+//       never a question (src/lib/websiteCheck.ts): works on a phone 5,
+//       Give button 5, sign-up link 5, up to date 5. When we couldn't find
+//       or open the site: WEBSITE_UNKNOWN_POINTS, and the letter says nothing.
 //
 // Copy rule: the report only quotes the parish's own numbers back to them,
 // plus the client results in `proof` below (all published on /results).
@@ -42,7 +53,7 @@ export const proof = {
   },
 };
 
-export type CategoryId = "posting" | "balance" | "ads" | "flyers" | "giving";
+export type CategoryId = "content" | "ads" | "flyers" | "giving" | "website";
 
 export type Choice = { value: string; label: string; points: number };
 
@@ -166,7 +177,8 @@ export const questions: Question[] = [
       "In the last 6 months, has your parish run paid Facebook or Instagram ads for events, ministries, or volunteer roles?",
     choices: [
       { value: "none", label: "No", points: 0 },
-      { value: "boosted", label: "We boosted a post or two", points: 3 },
+      // Joe (2026-12-23): boosting is a real start, so a D, not an F.
+      { value: "boosted", label: "We boosted a post or two", points: 6 },
       { value: "under250", label: "Yes, ongoing, under $250/month", points: 12 },
       { value: "250-1000", label: "Yes, $250–$1,000/month", points: 18 },
       { value: "1000+", label: "Yes, more than $1,000/month", points: 20 },
@@ -191,7 +203,7 @@ export const questions: Question[] = [
   {
     kind: "choice",
     id: "growth",
-    category: "posting",
+    category: "content",
     question: "Compared to a year ago, your follower count is…",
     choices: [
       { value: "shrinking", label: "Shrinking", points: 0 },
@@ -204,7 +216,7 @@ export const questions: Question[] = [
   {
     kind: "choice",
     id: "homilyClips",
-    category: "balance",
+    category: "content",
     question: "Do you post short clips of your pastor’s homilies?",
     choices: [
       { value: "no", label: "No", points: 0 },
@@ -235,7 +247,7 @@ export const questions: Question[] = [
   {
     kind: "choice",
     id: "engagement",
-    category: "balance",
+    category: "content",
     question:
       "On a typical post, about how many likes and comments do you get combined?",
     hint: "Think of an ordinary week, not your best post ever.",
@@ -253,7 +265,7 @@ export const questions: Question[] = [
   {
     kind: "choice",
     id: "frequency",
-    category: "posting",
+    category: "content",
     question: "How often does your parish post?",
     choices: [
       { value: "rarely", label: "A few times a month or less", points: 0 },
@@ -265,7 +277,7 @@ export const questions: Question[] = [
   {
     kind: "choice",
     id: "mainContent",
-    category: "balance",
+    category: "content",
     question: "What do you mostly post?",
     hint: "Pick the one that makes up most of your feed.",
     // Values match postTypes above. Labels stay neutral on purpose so people
@@ -312,23 +324,18 @@ export const engagementMidpoints: Record<string, number> = {
 // Questions the parish lookup can answer from their pages.
 export const PAGE_QUESTION_IDS = ["fbFollowers", "igFollowers", "engagement", "frequency", "mainContent"] as const;
 
-// The five pieces (Joe, 2026-12-21), in his order.
+// The five pieces, named and ordered as on /parish (Joe, 2026-12-23).
 export const categories: Record<
   CategoryId,
   { label: string; max: number; blurb: string }
 > = {
-  posting: {
-    label: "Steady Posting",
+  content: {
+    label: "Post Valuable Content Consistently",
     max: 20,
-    blurb: "Posting 3 to 5 times a week, so the parish stays on people’s minds.",
-  },
-  balance: {
-    label: "Give Before You Ask",
-    max: 20,
-    blurb: "Homily clips, stories, and parish life that build goodwill, so people respond.",
+    blurb: "3 to 5 posts a week, led by homily clips, so people know and trust the parish before it asks.",
   },
   ads: {
-    label: "Ads That Invite",
+    label: "Ask With Ads",
     max: 20,
     blurb: "Ads for key ministries, events, and volunteer roles, so the ask reaches more people.",
   },
@@ -338,13 +345,42 @@ export const categories: Record<
     blurb: "Good-looking flyers with one easy way to sign up.",
   },
   giving: {
-    label: "Online Giving",
+    label: "Make Giving Easy",
     max: 20,
     blurb: "Monthly online giving that covers the parish’s monthly expenses.",
   },
+  website: {
+    label: "A Website That Gets People to Say Yes",
+    max: 20,
+    blurb: "Works on a phone, with a Give button and an easy way to sign up.",
+  },
 };
 
-export const categoryOrder: CategoryId[] = ["posting", "balance", "ads", "flyers", "giving"];
+export const categoryOrder: CategoryId[] = ["content", "ads", "flyers", "giving", "website"];
+
+// Flyers made with AI tools (everyone can tell), or Word documents and
+// bulletin scans (hard to read on a phone), top out at a D (Joe, 2026-12-23),
+// however easy signing up is.
+export const WEAK_FLYERS_MAX = 9;
+
+// Report-card grades (Joe, 2026-12-23), by share of the piece's points (or of
+// 100 for the total): A 17-20, B 14-16, C 10-13, D 6-9, F 0-5. Curved on
+// purpose: F means "not in place yet", not "below 60%". The cutoffs match
+// the score bands below (85, 70, 50, 30).
+export type Grade = "A" | "B" | "C" | "D" | "F";
+export const gradeScale: { min: number; grade: Grade }[] = [
+  { min: 0.85, grade: "A" },
+  { min: 0.7, grade: "B" },
+  { min: 0.5, grade: "C" },
+  { min: 0.3, grade: "D" },
+  { min: 0, grade: "F" },
+];
+
+// The website piece: 5 points per check we can see on their homepage.
+export const SITE_CHECK_POINTS = 5;
+// When we couldn't find or open their site: half credit, so a parish isn't
+// marked down for our miss.
+export const WEBSITE_UNKNOWN_POINTS = 10;
 
 // Score caps (Joe, 2026-12-21): a parish can't score as "doing fine" while
 // a core piece is missing.
@@ -410,21 +446,13 @@ export const categoryCopy: Record<
   CategoryId,
   { status: Record<Tier, string>; fix: string }
 > = {
-  posting: {
+  content: {
     status: {
-      low: "The parish posts too rarely to stay on people’s minds.",
-      mid: "The parish posts, but not quite often enough to stay on people’s minds.",
-      high: "The parish posts often enough to stay on people’s minds.",
+      low: "The parish posts too rarely, and mostly asks, so few people respond when it does ask.",
+      mid: "The parish posts, but not quite often enough, or with too few posts that give before they ask.",
+      high: "The parish posts steadily, and its posts give before they ask.",
     },
-    fix: "Post 3 to 5 times a week, every week.",
-  },
-  balance: {
-    status: {
-      low: "Most posts ask for something. Few give people a reason to like and trust the parish first.",
-      mid: "Some posts build goodwill, but the asks still outweigh the gifts.",
-      high: "Your posts give before they ask, and people respond.",
-    },
-    fix: "Post a homily clip every week, plus a story and a photo from parish life, so the flyer isn’t the only thing people see.",
+    fix: "Post 3 to 5 times a week: a homily clip every week, plus a story and a photo from parish life, so the flyer isn’t the only thing people see.",
   },
   ads: {
     status: {
@@ -449,6 +477,14 @@ export const categoryCopy: Record<
       high: "Online recurring giving covers the parish’s monthly expenses.",
     },
     fix: "Set up a proper giving page with a short video, and invite parishioners to give monthly online. We recommend it cover all of the monthly expenses.",
+  },
+  website: {
+    status: {
+      low: "The website makes giving and signing up harder than it needs to be.",
+      mid: "The website works, but giving or signing up could be easier.",
+      high: "The website works on a phone and makes giving and signing up easy.",
+    },
+    fix: "Make the homepage work on a phone, with a Give button at the top and one easy way to sign up for what’s coming up.",
   },
 };
 

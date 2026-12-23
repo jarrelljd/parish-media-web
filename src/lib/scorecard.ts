@@ -11,6 +11,11 @@ import {
   NO_ADS_CAP,
   NO_GIVING_CAP,
   ONGOING_AD_VALUES,
+  SITE_CHECK_POINTS,
+  WEAK_FLYERS_MAX,
+  WEBSITE_UNKNOWN_POINTS,
+  gradeScale,
+  type Grade,
   US_STATES,
   bands,
   categories,
@@ -26,6 +31,18 @@ import {
 } from "@/data/scorecard";
 
 export type FollowerCount = number | "unsure" | "none";
+
+// What our own look at the parish's homepage showed (src/lib/websiteCheck.ts).
+// Only set when the lookup confirmed the site and could read it.
+export type SiteFindings = {
+  url: string; // origin, e.g. https://stmonica.org
+  mobile: boolean; // built to fit a phone screen
+  give: boolean; // a Give/Donate link on the homepage
+  signup: boolean; // a sign-up, register, or volunteer link, or a real form
+  current: boolean; // secure (https) and dated this year
+};
+
+export const sitePassed = (s: SiteFindings) => [s.mobile, s.give, s.signup, s.current].filter(Boolean).length;
 
 export type ScorecardAnswers = {
   // Parish name from the first screen. Optional: report links made before
@@ -54,11 +71,14 @@ export type ScorecardAnswers = {
   flyerMaker: string;
   // Share of monthly expenses online recurring giving covers.
   onlineGiving: string;
+  // Our check of their homepage. Missing when we couldn't find or open it
+  // (and on report links made before 2026-12-23).
+  site?: SiteFindings;
 };
 
 export type ChoiceId = Exclude<
   keyof ScorecardAnswers,
-  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers"
+  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers" | "site"
 >;
 
 const choiceQuestions = questions.filter(
@@ -115,14 +135,19 @@ export function scoreAnswers(a: ScorecardAnswers) {
       ? ENGAGEMENT_UNSURE_POINTS
       : tierPoints(rate, engagementRateTiers);
 
+  // The old posting (20) and give-before-you-ask (20) questions now make up
+  // one 20-point piece, so they count half.
+  const posting = choicePoints("frequency", a.frequency) + followerPoints + choicePoints("growth", a.growth);
+  const giveFirst = choicePoints("homilyClips", a.homilyClips) + choicePoints("mainContent", a.mainContent) + engagementPoints;
   const byCategory: Record<CategoryId, number> = {
-    posting: choicePoints("frequency", a.frequency) + followerPoints + choicePoints("growth", a.growth),
-    balance:
-      choicePoints("homilyClips", a.homilyClips) + choicePoints("mainContent", a.mainContent) + engagementPoints,
+    content: Math.round((posting + giveFirst) / 2),
     ads: choicePoints("ads", a.ads),
-    flyers:
+    flyers: Math.min(
       choicePoints("flyerMaker", a.flyerMaker) + choicePoints("signupHow", a.signupHow) + choicePoints("signups", a.signups),
+      a.flyerMaker === "ai" || a.flyerMaker === "word" ? WEAK_FLYERS_MAX : Infinity,
+    ),
     giving: choicePoints("onlineGiving", a.onlineGiving),
+    website: a.site ? sitePassed(a.site) * SITE_CHECK_POINTS : WEBSITE_UNKNOWN_POINTS,
   };
 
   const rawTotal = Math.round(categoryOrder.reduce((sum, id) => sum + byCategory[id], 0));
@@ -161,6 +186,12 @@ function scoreCap(a: ScorecardAnswers): ScoreCap | null {
   return null;
 }
 
+// Report-card grade for a piece (points of max) or the total (score of 100).
+export function gradeFor(points: number, max: number): Grade {
+  const pct = points / max;
+  return gradeScale.find((g) => pct >= g.min)?.grade ?? "F";
+}
+
 export function bandFor(score: number) {
   return bands.find((b) => score >= b.min) ?? bands[bands.length - 1];
 }
@@ -182,7 +213,7 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
   const s = followerStats(a);
   const lines: string[] = [];
   switch (id) {
-    case "posting": {
+    case "content": {
       lines.push(
         {
           rarely: "Posting a few times a month or less makes it easy for people to forget about you.",
@@ -209,9 +240,6 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
           unsure: "You’re not sure whether your following is growing.",
         }[a.growth] ?? "",
       );
-      break;
-    }
-    case "balance": {
       lines.push(
         {
           no: "The parish doesn’t post homily clips.",
@@ -287,8 +315,26 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
       if (a.onlineGiving !== "all") lines.push("We recommend it cover all of them, apart from the Sunday offertory.");
       break;
     }
+    case "website": {
+      // Nothing to say when we couldn't check it.
+      if (a.site) lines.push(...siteLines(a.site));
+      break;
+    }
   }
   return lines.filter(Boolean);
+}
+
+// Plain lines about their homepage, for the report and the letter. Kind and
+// concrete: what's there or missing, never "your site is bad".
+export function siteLines(s: SiteFindings): string[] {
+  return [
+    s.mobile ? "Your homepage fits a phone screen." : "Your homepage isn’t built to fit a phone screen.",
+    s.give ? "There’s a Give link right on the homepage." : "We couldn’t find a Give button on your homepage.",
+    s.signup
+      ? "People can find a way to sign up for something from the homepage."
+      : "We didn’t see a way to sign up for anything on your homepage.",
+    s.current ? "The homepage looks up to date." : "We didn’t see anything dated this year on your homepage.",
+  ];
 }
 
 export type CategoryResult = {
@@ -297,6 +343,10 @@ export type CategoryResult = {
   points: number;
   max: number;
   tier: Tier;
+  grade: Grade;
+  // false for the website piece when we couldn't find or open their site
+  // (it gets WEBSITE_UNKNOWN_POINTS and shows as "Not checked yet").
+  checked: boolean;
   status: string;
   facts: string[];
   fix: string;
@@ -306,6 +356,7 @@ export type ScorecardReport = {
   score: number;
   // Sum of the category points, before any cap.
   rawScore: number;
+  grade: Grade; // the total's report-card grade
   cap: ScoreCap | null;
   band: (typeof bands)[number];
   population: number | null;
@@ -325,6 +376,8 @@ export function buildReport(a: ScorecardAnswers, population: number | null): Sco
       points,
       max,
       tier,
+      grade: gradeFor(points, max),
+      checked: id !== "website" || !!a.site,
       status: categoryCopy[id].status[tier],
       facts: factsFor(id, a, population),
       fix: categoryCopy[id].fix,
@@ -334,16 +387,25 @@ export function buildReport(a: ScorecardAnswers, population: number | null): Sco
   // already scoring "high" don't need fixing, so a strong parish may get
   // fewer than 3 (or none).
   const priorities = [...results]
-    .filter((c) => c.tier !== "high")
+    .filter((c) => c.tier !== "high" && c.checked)
     .sort((x, y) => x.points / x.max - y.points / y.max || y.max - x.max)
     .slice(0, 3);
-  return { score: total, rawScore: rawTotal, cap, band: bandFor(total), population, categories: results, priorities };
+  return {
+    score: total,
+    rawScore: rawTotal,
+    grade: gradeFor(total, 100),
+    cap,
+    band: bandFor(total),
+    population,
+    categories: results,
+    priorities,
+  };
 }
 
 // Plain-text version for the lead notification (email + Zapier).
 export function reportToText(r: ScorecardReport): string {
   const out = [
-    `Score: ${r.score}/100 (${r.band.label})`,
+    `Score: ${r.score}/100, grade ${r.grade} (${r.band.label})`,
     "",
     "Top priorities:",
     ...(r.priorities.length
@@ -352,7 +414,11 @@ export function reportToText(r: ScorecardReport): string {
     "",
   ];
   for (const c of r.categories) {
-    out.push(`${c.label}: ${c.points}/${c.max}`, `  ${c.status}`, ...c.facts.map((f) => `  - ${f}`), "");
+    if (!c.checked) {
+      out.push(`${c.label}: ${c.points}/${c.max} (not checked, half credit)`, "");
+      continue;
+    }
+    out.push(`${c.label}: ${c.grade} (${c.points}/${c.max})`, `  ${c.status}`, ...c.facts.map((f) => `  - ${f}`), "");
   }
   return out.join("\n");
 }
@@ -429,5 +495,16 @@ export function parseAnswers(raw: unknown): ScorecardAnswers | null {
   }
   const parish = str(r.parish).slice(0, 120) || undefined;
   const lookupId = /^[0-9a-f-]{36}$/.test(str(r.lookupId)) ? str(r.lookupId) : undefined;
-  return { parish, lookupId, city, state, attendance, fbFollowers, igFollowers, ...choices };
+  const site = parseSite(r.site);
+  return { parish, lookupId, city, state, attendance, fbFollowers, igFollowers, ...choices, ...(site ? { site } : {}) };
+}
+
+function parseSite(v: unknown): SiteFindings | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const o = v as Record<string, unknown>;
+  const url = typeof o.url === "string" ? o.url.trim().slice(0, 200) : "";
+  if (!/^https?:\/\/[^\s/]+$/i.test(url)) return undefined;
+  const flags = ["mobile", "give", "signup", "current"] as const;
+  if (!flags.every((k) => typeof o[k] === "boolean")) return undefined;
+  return { url, mobile: o.mobile as boolean, give: o.give as boolean, signup: o.signup as boolean, current: o.current as boolean };
 }

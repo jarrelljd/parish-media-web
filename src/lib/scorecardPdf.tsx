@@ -231,17 +231,41 @@ function PathMark({ s: status }: { s: PathStep["s"] }) {
 
 const PATH_STATUS = { yes: "In place", part: "Partway", no: "Missing" } as const;
 
+// Report-card grades (2026-12-23): green for A and B, gold for C, red for D and F.
+const gradeColor = (g: string) => (g === "A" || g === "B" ? pathGreen : g === "C" ? gold : missingRed);
+
+function GradeBox({ g }: { g: string }) {
+  return (
+    <View
+      style={{
+        width: 18,
+        height: 18,
+        borderRadius: 3,
+        borderWidth: 1.2,
+        borderColor: gradeColor(g),
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: -1,
+      }}
+    >
+      <Text style={{ fontSize: 10.5, fontWeight: 700, color: gradeColor(g), lineHeight: 1 }}>{g}</Text>
+    </View>
+  );
+}
+
 function PathList({ path }: { path: PathStep[] }) {
   return (
     <View style={{ backgroundColor: paper, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 12, marginTop: 2, marginBottom: 8 }} wrap={false}>
       {path.map((p, i) => (
-        <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : 4 }}>
-          <View style={{ width: 16 }}>
-            <PathMark s={p.s} />
-          </View>
+        <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : p.g ? 6 : 4 }}>
+          <View style={{ width: p.g ? 26 : 16 }}>{p.g ? <GradeBox g={p.g} /> : <PathMark s={p.s} />}</View>
           <Text style={{ flex: 1 }}>
             <Text style={{ fontWeight: 700, color: navy }}>{p.k}.</Text>{" "}
-            <Text style={{ color: p.s === "no" ? missingRed : p.s === "part" ? gold : pathGreen, fontWeight: 600 }}>{PATH_STATUS[p.s]}:</Text>{" "}
+            {p.g ? null : (
+              <>
+                <Text style={{ color: p.s === "no" ? missingRed : p.s === "part" ? gold : pathGreen, fontWeight: 600 }}>{PATH_STATUS[p.s]}:</Text>{" "}
+              </>
+            )}
             <Text style={{ color: muted }}>{p.n}</Text>
           </Text>
         </View>
@@ -393,13 +417,19 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
       {title ? <Text style={s.h2}>Your scores</Text> : null}
       <View style={[s.scoreRow, s.scoreHeader]}>
         <Text style={s.colLabel}>Category</Text>
-        <Text style={[s.colTier, { color: muted }]}>Assessment</Text>
+        <Text style={[s.colTier, { color: muted }]}>Grade</Text>
         <Text style={s.colScore}>Score</Text>
       </View>
       {r.categories.map((c) => (
         <View key={c.id} style={s.scoreRow}>
           <Text style={[s.colLabel, { color: navy }]}>{c.label}</Text>
-          <Text style={[s.colTier, c.tier === "low" ? { color: missingRed } : {}]}>{tierLabel[c.tier]}</Text>
+          {c.checked === false ? (
+            <Text style={s.colTier}>Not checked yet</Text>
+          ) : c.grade ? (
+            <Text style={[s.colTier, { fontWeight: 700, color: gradeColor(c.grade) }]}>{c.grade}</Text>
+          ) : (
+            <Text style={[s.colTier, c.tier === "low" ? { color: missingRed } : {}]}>{tierLabel[c.tier]}</Text>
+          )}
           <Text style={s.colScore}>
             {c.points} / {c.max}
           </Text>
@@ -407,7 +437,7 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
       ))}
       <View style={[s.scoreRow, { borderBottomWidth: 0 }]}>
         <Text style={[s.colLabel, { fontWeight: 700, color: navy }]}>Total</Text>
-        <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.band.label}</Text>
+        <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.grade ? `${r.grade}, ${r.band.label}` : r.band.label}</Text>
         <Text style={[s.colScore, { fontWeight: 700, color: toneColor }]}>{r.score} / 100</Text>
       </View>
       {note ? <Text style={{ fontSize: 9, fontStyle: "italic", color: muted, marginTop: 4 }}>{note}</Text> : null}
@@ -447,7 +477,9 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
           <Text style={{ fontWeight: 700, width: 30 }}>Re:</Text>
           <Text>
             Your Parish Invitation Scorecard:{" "}
-            <Text style={{ fontWeight: 700, textDecoration: "underline" }}>{doc.report.score} out of 100</Text>
+            <Text style={{ fontWeight: 700, textDecoration: "underline" }}>
+              {doc.report.grade ? `${doc.report.grade} (${doc.report.score} out of 100)` : `${doc.report.score} out of 100`}
+            </Text>
           </Text>
         </View>
 

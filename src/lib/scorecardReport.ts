@@ -8,11 +8,14 @@
 //   2. Online recurring giving covers little of the monthly expenses (Joe
 //      recommends it cover all of them, apart from the Sunday offertory).
 //      Giving campaigns are "the move" (Joe), so it comes before posts.
-//   3. Posts that don't give before they ask: no weekly homily clip, or a
+//   3. A website that makes saying yes hard (2026-12-23): only from our own
+//      check of their homepage, and only when 2 or more of the 4 checks
+//      fail. Never raised when we couldn't check the site.
+//   4. Posts that don't give before they ask: no weekly homily clip, or a
 //      feed of mostly flyers. The fix is the core four each week.
-//   4. Flyers that make saying yes hard: AI-made or Word/bulletin flyers, or
+//   5. Flyers that make saying yes hard: AI-made or Word/bulletin flyers, or
 //      sign-ups only through the office or on paper.
-//   5. Too few posts.
+//   6. Too few posts.
 // A low engagement rate is proof for 3 or 5, not its own problem (see
 // scorecardLetter.ts).
 //
@@ -25,12 +28,14 @@ import {
   buildReport,
   choiceLabel,
   invitationStatus,
+  sitePassed,
+  siteLines,
   type ScorecardAnswers,
   type ScorecardReport,
 } from "@/lib/scorecard";
 
 export type ReportProblem = {
-  id: "ads" | "nurture" | "giving" | "flyers" | "frequency";
+  id: "ads" | "nurture" | "giving" | "website" | "flyers" | "frequency";
   title: string;
   saw: string[];
   why: string[];
@@ -151,6 +156,8 @@ export function buildScorecardDoc(
   const nurtureGap = homilyGap || mostlyFlyers;
   const givingGap = lowGiving || a.onlineGiving === "unsure";
   const flyerGap = weakFlyers || !easySignup;
+  const site = a.site;
+  const websiteGap = !!site && sitePassed(site) <= 2;
 
   const problems: ReportProblem[] = [];
 
@@ -188,7 +195,26 @@ export function buildScorecardDoc(
     });
   }
 
-  // 3. Nurture: the posts don't give before they ask (no weekly homily clip,
+  // 3. The website (our own check of the homepage, never a quiz answer).
+  if (site && websiteGap) {
+    const missing = siteLines(site).filter((_, i) => ![site.mobile, site.give, site.signup, site.current][i]);
+    problems.push({
+      id: "website",
+      title: !site.mobile
+        ? "The website is hard to use on a phone"
+        : !site.give && !site.signup
+          ? "The website doesn’t make it easy to give or sign up"
+          : "The website makes saying yes harder than it should",
+      saw: missing,
+      why: [
+        "Most people who hear about something at the parish, from an ad, a flyer, or a friend, check the website on their phone before they say yes. If giving or signing up takes more than a tap or two, many of them stop there.",
+      ],
+      firstStep:
+        "Make the homepage work on a phone, with a Give button at the top and one easy way to sign up for what’s coming up. We’ll build a free preview of a new parish website in 3 business days, so you can see the difference before deciding anything.",
+    });
+  }
+
+  // 4. Nurture: the posts don't give before they ask (no weekly homily clip,
   //    or a feed that's mostly flyers). The fix is the core four each week.
   if (nurtureGap) {
     const noClips = a.homilyClips === "no";
@@ -221,7 +247,7 @@ export function buildScorecardDoc(
     });
   }
 
-  // 4. Flyers and sign-ups that make saying yes hard
+  // 5. Flyers and sign-ups that make saying yes hard
   if (flyerGap) {
     const saw = [flyerMakerLine(a), signupHowLine(a)].filter(Boolean);
     problems.push({
@@ -253,7 +279,7 @@ export function buildScorecardDoc(
     });
   }
 
-  // 5. Too few organic posts
+  // 6. Too few organic posts
   if (infrequent) {
     const saw = [frequencyLine(a)];
     if (!nurtureGap && a.growth === "flat") saw.push("Your follower count has been flat for a year.");
@@ -278,8 +304,8 @@ export function buildScorecardDoc(
     diagnosis = {
       lead: `${parish} has all five pieces in place.`,
       body: fullGiving
-        ? "The parish posts steadily, gives before it asks, runs ads for its key asks, makes saying yes easy, and online giving covers the monthly expenses. The work now is protecting what’s working and building on it."
-        : "The parish posts steadily, gives before it asks, runs ads for its key asks, and makes saying yes easy. The next step is growing online giving until it covers all of the monthly expenses.",
+        ? "The parish posts valuable content consistently, runs ads for its key asks, makes saying yes easy, and online giving covers the monthly expenses. The work now is protecting what’s working and building on it."
+        : "The parish posts valuable content consistently, runs ads for its key asks, and makes saying yes easy. The next step is growing online giving until it covers all of the monthly expenses.",
     };
   } else {
     diagnosis = {
@@ -287,7 +313,7 @@ export function buildScorecardDoc(
         have === 0
           ? `${parish} doesn’t have the five pieces in place yet.`
           : `${parish} has some of the pieces in place, but not all five yet.`,
-      body: `When the parish asks people to join a ministry, come to an event, volunteer, or give, the answer depends on five pieces: steady posting, posts that give before they ask, ads that put the ask in front of the right people, flyers that make saying yes easy, and online giving that covers the monthly bills. That isn’t a failing of your staff. Nobody hands a parish these pieces, and most parish teams are busy serving the parish.`,
+      body: `When the parish asks people to join a ministry, come to an event, volunteer, or give, the answer depends on five pieces: valuable content posted consistently, ads that put the ask in front of the right people, flyers people answer, giving that’s easy, and a website that gets people to say yes. That isn’t a failing of your staff. Nobody hands a parish these pieces, and most parish teams are busy serving the parish.`,
     };
   }
 
@@ -310,6 +336,7 @@ export function buildScorecardDoc(
   if (a.frequency === "few" || a.frequency === "daily")
     strengths.push(`You post ${a.frequency === "daily" ? "almost every day" : "2–3 times a week"}, which keeps the parish on people’s minds.`);
   if (a.signups === "lotsNew") strengths.push("When the parish asks, lots of new faces answer.");
+  if (site && sitePassed(site) === 4) strengths.push("The website works on a phone, with a Give button and an easy way to sign up.");
   if (strengths.length === 0)
     strengths.push(
       `${fmt(a.attendance)} people come to Mass at ${parishMid} every weekend. That community is the foundation everything else builds on.`,
@@ -400,7 +427,7 @@ export function docToText(d: ScorecardDoc): string {
     out.push(`${i + 1}. ${p.title}`, `   Saw: ${p.saw.join(" ")}`, `   First step: ${p.firstStep}`, "");
   });
   out.push("What's working:", ...d.strengths.map((s) => `- ${s}`), "", "Scores:");
-  for (const c of d.report.categories) out.push(`- ${c.label}: ${c.points}/${c.max}`);
+  for (const c of d.report.categories) out.push(`- ${c.label}: ${c.checked ? `${c.grade}, ` : "not checked, "}${c.points}/${c.max}`);
   const note = capNote(d.report);
   if (note) out.push(note);
   return out.join("\n");

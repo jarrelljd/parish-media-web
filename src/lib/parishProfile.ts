@@ -14,7 +14,8 @@
 // the quiz answers we no longer need to ask.
 
 import { apifySearch, cityParts, findParishPages, type ParishPages } from "@/lib/parishFinder";
-import type { FollowerCount } from "@/lib/scorecard";
+import { sitePassed, type FollowerCount, type SiteFindings } from "@/lib/scorecard";
+import { checkParishWebsite } from "@/lib/websiteCheck";
 
 export type PostType = "homily_clip" | "value_video" | "activity" | "connection" | "flyer" | "filler";
 
@@ -36,6 +37,9 @@ export type ParishProfile = {
   facebook: { url: string; followers: number | null; address: string | null; runningAds: boolean | null } | null;
   instagram: { url: string; followers: number | null } | null;
   posts: ProfilePost[];
+  // Our check of the homepage (the scorecard's website piece). Only for a
+  // confirmed site we could read; missing on lookups before 2026-12-23.
+  site?: SiteFindings | null;
   fetchedAt: string;
 };
 
@@ -199,6 +203,9 @@ export async function buildParishProfile(
   const fbUrl = pages.facebook?.url;
   let igUrl = pages.instagram?.confidence === "confirmed" ? pages.instagram.url : undefined;
 
+  // The website check runs alongside the Facebook pull (a few seconds).
+  const siteUrl = pages.website?.confidence === "confirmed" ? pages.website.url : undefined;
+  const sitePromise = siteUrl ? checkParishWebsite(siteUrl).catch(() => null) : Promise.resolve(null);
   const fb = fbUrl ? await pullFacebook(fbUrl, keys.apify).catch((err) => (console.error(err), null)) : null;
 
   let facebook: ParishProfile["facebook"] = null;
@@ -237,7 +244,8 @@ export async function buildParishProfile(
     return post;
   });
 
-  return { input, pages, facebook, instagram, posts, fetchedAt: new Date().toISOString() };
+  const site = await sitePromise;
+  return { input, pages, facebook, instagram, posts, site, fetchedAt: new Date().toISOString() };
 }
 
 // ---------------------------------------------------------------------------
@@ -304,10 +312,13 @@ export type DerivedAnswers = Partial<{
   engagement: string;
   frequency: string;
   mainContent: string;
+  // Not a question: the website piece, scored only from our check.
+  site: SiteFindings;
 }>;
 
 export function deriveAnswers(profile: ParishProfile, now = Date.now()): DerivedAnswers {
   const out: DerivedAnswers = {};
+  if (profile.site) out.site = profile.site;
   if (profile.facebook?.followers != null) out.fbFollowers = profile.facebook.followers;
   if (profile.instagram?.followers != null) out.igFollowers = profile.instagram.followers;
   // A confirmed Facebook page that links no Instagram, on a site that links
@@ -338,6 +349,18 @@ export function profileToText(profile: ParishProfile, now = Date.now()): string 
   const s = profileStats(profile, now);
   const lines = [
     `Website: ${profile.pages.website?.url ?? "not found"}`,
+    ...(profile.site
+      ? [
+          `Website check (${sitePassed(profile.site)}/4): ${[
+            profile.site.mobile ? "fits a phone" : "NOT built for phones",
+            profile.site.give ? "Give link" : "no Give link",
+            profile.site.signup ? "sign-up link" : "no sign-up link",
+            profile.site.current ? "up to date" : "not dated this year or not https",
+          ].join(", ")}`,
+        ]
+      : profile.pages.website?.confidence === "confirmed"
+        ? ["Website check: couldn't read the homepage"]
+        : []),
     `Facebook: ${profile.facebook ? `${profile.facebook.url} (${profile.facebook.followers ?? "?"} followers${profile.facebook.runningAds === null ? "" : profile.facebook.runningAds ? ", running ads now" : ", no ads running now"})` : "not found"}`,
     `Instagram: ${profile.instagram ? `${profile.instagram.url} (${profile.instagram.followers ?? "?"} followers)` : "not found"}`,
   ];

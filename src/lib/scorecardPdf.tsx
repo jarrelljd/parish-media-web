@@ -13,7 +13,7 @@
 //
 // Fonts are bundled as WOFF in src/assets/fonts (Fraunces, Source Sans 3,
 // and Mrs Saint Delafield for the signature, the same hand as the free-guide
-// letter). They're Latin-only, so avoid symbols like "→" in copy.
+// letter, and Caveat for the grades, written like a teacher's red pen). They're Latin-only, so avoid symbols like "→" in copy.
 
 import path from "path";
 import { Circle, Document, Font, Link, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
@@ -58,6 +58,7 @@ function registerFonts() {
     ],
   });
   Font.register({ family: "Signature", src: font("mrs-saint-delafield-latin-400-normal.woff") });
+  Font.register({ family: "Grade", src: font("caveat-latin-700-normal.woff") });
   // No mid-word hyphen breaks.
   Font.registerHyphenationCallback((word) => [word]);
   fontsReady = true;
@@ -113,7 +114,7 @@ const s = StyleSheet.create({
   miniWordmark: { fontFamily: "Fraunces", fontSize: 11.5, color: navy, letterSpacing: 2.2, marginLeft: 8, flex: 1 },
   date: { marginTop: 26, marginBottom: 14 },
   recipient: { marginBottom: 16, color: ink },
-  reLine: { flexDirection: "row", alignItems: "baseline", marginBottom: 18 },
+  reLine: { flexDirection: "row", alignItems: "flex-start", marginBottom: 18 },
   p: { marginBottom: 8 },
   link: { color: navy, textDecoration: "underline" },
   signature: { fontFamily: "Signature", fontSize: 34, color: lapis, marginTop: 2, marginBottom: 6, lineHeight: 1.35 },
@@ -231,34 +232,36 @@ function PathMark({ s: status }: { s: PathStep["s"] }) {
 
 const PATH_STATUS = { yes: "In place", part: "Partway", no: "Missing" } as const;
 
-// Report-card grades (2026-12-23): green for A and B, gold for C, red for D and F.
-const gradeColor = (g: string) => (g === "A" || g === "B" ? pathGreen : g === "C" ? gold : missingRed);
-
-function GradeBox({ g }: { g: string }) {
-  return (
-    <View
-      style={{
-        width: 18,
-        height: 18,
-        borderRadius: 3,
-        borderWidth: 1.2,
-        borderColor: gradeColor(g),
-        alignItems: "center",
-        justifyContent: "center",
-        marginTop: -1,
-      }}
-    >
-      <Text style={{ fontSize: 10.5, fontWeight: 700, color: gradeColor(g), lineHeight: 1 }}>{g}</Text>
-    </View>
-  );
-}
+// Report-card grades (Joe, 2026-12-23): written by hand in red pen, the way
+// a teacher marks a paper. One ink for every grade, no boxes or colors.
+const gradeInk = "#b3261e";
+const gradeText = { fontFamily: "Grade", color: gradeInk } as const;
 
 function PathList({ path }: { path: PathStep[] }) {
+  // Graded letters (Joe, 2026-12-23): typed like the rest of the letter, a
+  // small section per piece (bold numbered heading, then a plain paragraph in
+  // the body's font, size, and color; no boxes or rules), with the grade
+  // marked by hand in the left margin beside the heading.
+  if (path.some((p) => p.g && p.b)) {
+    return (
+      <View style={{ marginTop: 2, marginBottom: 4 }}>
+        {path.map((p, i) => (
+          <View key={i} wrap={false} style={{ position: "relative", marginBottom: 4 }}>
+            <Text style={[gradeText, { position: "absolute", left: -34, top: -6, fontSize: 22, lineHeight: 1 }]}>{p.g}</Text>
+            <Text style={{ fontWeight: 700, color: navy, marginBottom: 1 }}>{`${i + 1} - ${p.k}`}</Text>
+            <Text style={s.p}>{`${p.n}. ${p.b}`}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={{ backgroundColor: paper, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 12, marginTop: 2, marginBottom: 8 }} wrap={false}>
       {path.map((p, i) => (
         <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : p.g ? 6 : 4 }}>
-          <View style={{ width: p.g ? 26 : 16 }}>{p.g ? <GradeBox g={p.g} /> : <PathMark s={p.s} />}</View>
+          <View style={{ width: p.g ? 24 : 16 }}>
+            {p.g ? <Text style={[gradeText, { fontSize: 19, lineHeight: 1, marginTop: -3 }]}>{p.g}</Text> : <PathMark s={p.s} />}
+          </View>
           <Text style={{ flex: 1 }}>
             <Text style={{ fontWeight: 700, color: navy }}>{p.k}.</Text>{" "}
             {p.g ? null : (
@@ -426,7 +429,7 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
           {c.checked === false ? (
             <Text style={s.colTier}>Not checked yet</Text>
           ) : c.grade ? (
-            <Text style={[s.colTier, { fontWeight: 700, color: gradeColor(c.grade) }]}>{c.grade}</Text>
+            <Text style={[s.colTier, gradeText, { fontSize: 15, lineHeight: 1, marginTop: -3, marginBottom: -3 }]}>{c.grade}</Text>
           ) : (
             <Text style={[s.colTier, c.tier === "low" ? { color: missingRed } : {}]}>{tierLabel[c.tier]}</Text>
           )}
@@ -437,7 +440,14 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
       ))}
       <View style={[s.scoreRow, { borderBottomWidth: 0 }]}>
         <Text style={[s.colLabel, { fontWeight: 700, color: navy }]}>Total</Text>
-        <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.grade ? `${r.grade}, ${r.band.label}` : r.band.label}</Text>
+        {r.grade ? (
+          <View style={[s.colTier, { flexDirection: "row" }]}>
+            <Text style={[gradeText, { fontSize: 15, lineHeight: 1, marginTop: -3, marginBottom: -3, marginRight: 6 }]}>{r.grade}</Text>
+            <Text style={{ fontWeight: 700, color: toneColor }}>{r.band.label}</Text>
+          </View>
+        ) : (
+          <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.band.label}</Text>
+        )}
         <Text style={[s.colScore, { fontWeight: 700, color: toneColor }]}>{r.score} / 100</Text>
       </View>
       {note ? <Text style={{ fontSize: 9, fontStyle: "italic", color: muted, marginTop: 4 }}>{note}</Text> : null}
@@ -477,10 +487,12 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
           <Text style={{ fontWeight: 700, width: 30 }}>Re:</Text>
           <Text>
             Your Parish Invitation Scorecard:{" "}
-            <Text style={{ fontWeight: 700, textDecoration: "underline" }}>
-              {doc.report.grade ? `${doc.report.grade} (${doc.report.score} out of 100)` : `${doc.report.score} out of 100`}
-            </Text>
+            <Text style={{ fontWeight: 700, textDecoration: "underline" }}>{doc.report.score} out of 100</Text>
           </Text>
+          {/* Its own box, so the bigger handwritten letter doesn't push the line down. */}
+          {doc.report.grade ? (
+            <Text style={[gradeText, { fontSize: 18, lineHeight: 1, marginLeft: 9, marginTop: -6 }]}>{doc.report.grade}</Text>
+          ) : null}
         </View>
 
         <Text style={s.p}>{greeting}</Text>

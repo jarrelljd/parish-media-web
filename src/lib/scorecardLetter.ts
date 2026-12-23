@@ -64,7 +64,8 @@ export type PathStatus = "yes" | "part" | "no";
 // piece, status, what we saw, and (letters from 2026-12-23) the piece's
 // report-card grade from its points. Older letters have no grade and print
 // the status words instead.
-export type PathStep = { k: string; s: PathStatus; n: string; g?: Grade };
+// `b` (2026-12-23): what an A looks like for that piece, printed under it.
+export type PathStep = { k: string; s: PathStatus; n: string; g?: Grade; b?: string };
 
 // Letters from 2026-12-21: intro, the five-piece checklist, the piece
 // that matters most, proof, what's working (only when it's real), and
@@ -359,14 +360,25 @@ export function facebookEngagement(profile: ParishProfile) {
 // The five pieces (Joe, 2026-12-21), printed as a checklist
 // ---------------------------------------------------------------------------
 
-// Named and ordered as on /parish (Joe, 2026-12-23).
+// Ordered as on /parish. Joe's headings (2026-12-23), asked as questions so
+// the grade beside each one reads as the answer.
 export const PATH_PIECES = {
-  content: "Valuable content, posted 3 to 5 times a week",
-  ads: "Ads for key ministries, events, and volunteer roles",
-  flyers: "Flyers people answer, with an easy way to sign up",
-  giving: "Online giving that covers the monthly bills",
-  website: "A website that gets people to say yes",
+  content: "Do you post consistent, valuable content?",
+  ads: "Do you run consistent ad campaigns?",
+  flyers: "Are your flyers engaging?",
+  giving: "Does monthly giving (MRR) cover your expenses?",
+  website: "Is your website engaging?",
 } as const;
+
+// Printed under each heading after what we saw: what an A looks like.
+// Every number here is one of Joe's benchmarks.
+export const PATH_STANDARD: Record<keyof typeof PATH_PIECES, string> = {
+  content: "An A is 3 to 5 posts a week, with a homily clip every week plus stories and photos from parish life.",
+  ads: "An A is ads running all the time for one key ministry, event, or volunteer role at a time, with a short sign-up form inside Facebook or Instagram.",
+  flyers: "An A is a flyer that looks like the parish, reads easily on a phone, and has one simple way to sign up.",
+  giving: "An A is monthly online giving (MRR, monthly recurring revenue) that covers all of the monthly expenses, apart from the Sunday offertory.",
+  website: "An A is a homepage that fits a phone, with a Give button at the top and one easy way to sign up for what’s coming up.",
+};
 
 type FeedCounts = { postsLast28: number; lastN: number; flyers: number; clips: number; stories: number; life: number } | null;
 
@@ -446,7 +458,7 @@ export function buildPath(a: ScorecardAnswers, feed: FeedCounts): PathStep[] {
   const ids = ["content", "ads", "flyers", "giving", "website"] as const;
   return steps.map((step, i) => {
     const g = gradeFor(pts[ids[i]], 20);
-    return { ...step, g, s: g === "A" ? "yes" : g === "F" ? "no" : "part" };
+    return { ...step, g, b: PATH_STANDARD[ids[i]], s: g === "A" ? "yes" : g === "F" ? "no" : "part" };
   });
 }
 
@@ -840,7 +852,7 @@ WHAT YOU WRITE
 - "cover_line": the single biggest thing holding the parish back, in under 15 plain words, lowercase start, no period. Example: "the parish's asks only reach the people who already follow the page"
 
 Advice ("I'd recommend", "you should", "start by") belongs only in next_step. The intro, gap, proof, and working diagnose.
-Total for everything you write: 170 to 300 words. Be brief; don't repeat a point.
+Total for everything you write: 150 to 240 words (the checklist above takes room). Be brief; don't repeat a point.
 
 HOW MANY PEOPLE RESPOND (pageEngagement, when present)
 - Use its plainLine numbers exactly (you may reword): a typical post's likes and comments, against what a healthy parish page that size usually sees (healthyForThisSize). Never say "engagement", "engagement rate", or a percentage.
@@ -956,7 +968,7 @@ export function checkLetter(out: AiOut, facts: LetterFacts["facts"]): string[] {
   if (gapT && out.gap.toLowerCase().replace(/[’']/g, "'").startsWith(gapT.slice(0, 25)))
     problems.push('Don\'t start "gap" by repeating its title; the title is already printed as the heading. Start with what we saw.');
   if (out.working.trim() && sentences(out.working) > 2) problems.push('"working" must be 1 or 2 sentences.');
-  if (words < 140 || words > 340) problems.push(`Everything you write together should be 170 to 300 words (you wrote ${words}).`);
+  if (words < 120 || words > 270) problems.push(`Everything you write together should be 150 to 240 words (you wrote ${words}).`);
   if (sentences(out.intro) > 3) problems.push(`The intro must be 2 or 3 sentences (you wrote ${sentences(out.intro)}).`);
   if (sentences(out.next_step) > 5 || wordCount(out.next_step) > 110)
     problems.push("next_step must be one step in 3 to 5 sentences, under 100 words.");

@@ -24,8 +24,8 @@ export default function ScorecardPage() {
             >
               To ministries, volunteering, events, and giving. Take the free
               Parish Invitation Scorecard below. In about 3 minutes,
-              you&rsquo;ll see which of the five pieces your parish already has
-              in place, with a score out of&nbsp;100.
+              you&rsquo;ll get a score out of 100 and see where your parish
+              stands in the 5 key areas of&nbsp;engagement.
             </p>
           </div>
         </div>

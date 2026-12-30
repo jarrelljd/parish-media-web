@@ -13,7 +13,7 @@
 //
 // Fonts are bundled as WOFF in src/assets/fonts (Fraunces, Source Sans 3,
 // and Mrs Saint Delafield for the signature, the same hand as the free-guide
-// letter, and Caveat for the grades, written like a teacher's red pen). They're Latin-only, so avoid symbols like "→" in copy.
+// letter). They're Latin-only, so avoid symbols like "→" in copy.
 
 import path from "path";
 import { Circle, Document, Font, Link, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
@@ -21,13 +21,16 @@ import type { BandTone } from "@/data/scorecard";
 import type { PostType } from "@/lib/parishProfile";
 import { SCORECARD_BOOKING_URL } from "@/lib/scorecard";
 import {
+  AREAS_HEADING,
   BOOKING_LINK_TEXT,
   FEED_WEEK,
   FINDINGS_CTA,
+  areaStandingLabel,
   fixedClosing,
   pathCta,
   pathSummary,
   type AnyLetter,
+  type LetterArea,
   type LetterEvidence,
   type LetterV2,
   type PathStep,
@@ -58,7 +61,6 @@ function registerFonts() {
     ],
   });
   Font.register({ family: "Signature", src: font("mrs-saint-delafield-latin-400-normal.woff") });
-  Font.register({ family: "Grade", src: font("caveat-latin-700-normal.woff") });
   // No mid-word hyphen breaks.
   Font.registerHyphenationCallback((word) => [word]);
   fontsReady = true;
@@ -232,43 +234,40 @@ function PathMark({ s: status }: { s: PathStep["s"] }) {
 
 const PATH_STATUS = { yes: "In place", part: "Partway", no: "Missing" } as const;
 
-// Report-card grades (Joe, 2026-12-23): written by hand in red pen, the way
-// a teacher marks a paper. One ink for every grade, no boxes or colors.
-const gradeInk = "#b3261e";
-const gradeText = { fontFamily: "Grade", color: gradeInk } as const;
+// The 5 key areas (Joe, 2026-12-30): typed like the rest of the letter, a
+// small section each. Where the area stands is plain text beside the title:
+// no grades, no points, no red.
+const standingColor: Record<LetterArea["s"], string> = { yes: pathGreen, part: "#8f7120", no: muted, unchecked: muted };
+function AreaList({ areas }: { areas: LetterArea[] }) {
+  return (
+    <View style={{ marginBottom: 2 }}>
+      {areas.map((x, i) => (
+        <View key={i} wrap={false} style={{ marginBottom: 2 }}>
+          <Text>
+            <Text style={{ fontWeight: 700, color: navy }}>{`${i + 1}. ${x.k}: `}</Text>
+            <Text style={{ fontWeight: 600, color: standingColor[x.s] }}>{areaStandingLabel(x.s)}</Text>
+          </Text>
+          <Text style={s.p}>
+            <Rich text={x.t} />
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
+// The five-piece checklist in letters before 2026-12-30.
 function PathList({ path }: { path: PathStep[] }) {
-  // Graded letters (Joe, 2026-12-23): typed like the rest of the letter, a
-  // small section per piece (bold numbered heading, then a plain paragraph in
-  // the body's font, size, and color; no boxes or rules), with the grade
-  // marked by hand in the left margin beside the heading.
-  if (path.some((p) => p.g && p.b)) {
-    return (
-      <View style={{ marginTop: 2, marginBottom: 4 }}>
-        {path.map((p, i) => (
-          <View key={i} wrap={false} style={{ position: "relative", marginBottom: 4 }}>
-            <Text style={[gradeText, { position: "absolute", left: -34, top: -6, fontSize: 22, lineHeight: 1 }]}>{p.g}</Text>
-            <Text style={{ fontWeight: 700, color: navy, marginBottom: 1 }}>{`${i + 1} - ${p.k}`}</Text>
-            <Text style={s.p}>{`${p.n}. ${p.b}`}</Text>
-          </View>
-        ))}
-      </View>
-    );
-  }
   return (
     <View style={{ backgroundColor: paper, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 12, marginTop: 2, marginBottom: 8 }} wrap={false}>
       {path.map((p, i) => (
-        <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : p.g ? 6 : 4 }}>
-          <View style={{ width: p.g ? 24 : 16 }}>
-            {p.g ? <Text style={[gradeText, { fontSize: 19, lineHeight: 1, marginTop: -3 }]}>{p.g}</Text> : <PathMark s={p.s} />}
+        <View key={i} style={{ flexDirection: "row", marginBottom: i === path.length - 1 ? 0 : 4 }}>
+          <View style={{ width: 16 }}>
+            <PathMark s={p.s} />
           </View>
           <Text style={{ flex: 1 }}>
-            <Text style={{ fontWeight: 700, color: navy }}>{p.k}.</Text>{" "}
-            {p.g ? null : (
-              <>
-                <Text style={{ color: p.s === "no" ? missingRed : p.s === "part" ? gold : pathGreen, fontWeight: 600 }}>{PATH_STATUS[p.s]}:</Text>{" "}
-              </>
-            )}
+            <Text style={{ fontWeight: 700, color: navy }}>{/[?]$/.test(p.k) ? p.k : `${p.k}.`}</Text>{" "}
+            <Text style={{ color: p.s === "no" ? missingRed : p.s === "part" ? gold : pathGreen, fontWeight: 600 }}>{PATH_STATUS[p.s]}:</Text>{" "}
             <Text style={{ color: muted }}>{p.n}</Text>
           </Text>
         </View>
@@ -420,7 +419,7 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
       {title ? <Text style={s.h2}>Your scores</Text> : null}
       <View style={[s.scoreRow, s.scoreHeader]}>
         <Text style={s.colLabel}>Category</Text>
-        <Text style={[s.colTier, { color: muted }]}>Grade</Text>
+        <Text style={[s.colTier, { color: muted }]}>Where it stands</Text>
         <Text style={s.colScore}>Score</Text>
       </View>
       {r.categories.map((c) => (
@@ -428,8 +427,6 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
           <Text style={[s.colLabel, { color: navy }]}>{c.label}</Text>
           {c.checked === false ? (
             <Text style={s.colTier}>Not checked yet</Text>
-          ) : c.grade ? (
-            <Text style={[s.colTier, gradeText, { fontSize: 15, lineHeight: 1, marginTop: -3, marginBottom: -3 }]}>{c.grade}</Text>
           ) : (
             <Text style={[s.colTier, c.tier === "low" ? { color: missingRed } : {}]}>{tierLabel[c.tier]}</Text>
           )}
@@ -440,14 +437,7 @@ function Scores({ doc, title = true }: { doc: ScorecardDoc; title?: boolean }) {
       ))}
       <View style={[s.scoreRow, { borderBottomWidth: 0 }]}>
         <Text style={[s.colLabel, { fontWeight: 700, color: navy }]}>Total</Text>
-        {r.grade ? (
-          <View style={[s.colTier, { flexDirection: "row" }]}>
-            <Text style={[gradeText, { fontSize: 15, lineHeight: 1, marginTop: -3, marginBottom: -3, marginRight: 6 }]}>{r.grade}</Text>
-            <Text style={{ fontWeight: 700, color: toneColor }}>{r.band.label}</Text>
-          </View>
-        ) : (
-          <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.band.label}</Text>
-        )}
+        <Text style={[s.colTier, { fontWeight: 700, color: toneColor }]}>{r.band.label}</Text>
         <Text style={[s.colScore, { fontWeight: 700, color: toneColor }]}>{r.score} / 100</Text>
       </View>
       {note ? <Text style={{ fontSize: 9, fontStyle: "italic", color: muted, marginTop: 4 }}>{note}</Text> : null}
@@ -488,17 +478,28 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
           <Text>
             Your Parish Invitation Scorecard:{" "}
             <Text style={{ fontWeight: 700, textDecoration: "underline" }}>{doc.report.score} out of 100</Text>
+            {letter.v === 4 ? `, ${doc.report.band.label}` : ""}
           </Text>
-          {/* Its own box, so the bigger handwritten letter doesn't push the line down. */}
-          {doc.report.grade ? (
-            <Text style={[gradeText, { fontSize: 18, lineHeight: 1, marginLeft: 9, marginTop: -6 }]}>{doc.report.grade}</Text>
-          ) : null}
         </View>
 
         <Text style={s.p}>{greeting}</Text>
         {/* Paragraphs flow across pages like a normal letter. Only small
             pieces are kept together, so a page never ends with a big gap. */}
-        {letter.v === 3 ? (
+        {letter.v === 4 ? (
+          <>
+            <Text style={s.p}>{letter.intro}</Text>
+            <Label>{AREAS_HEADING}</Label>
+            <AreaList areas={letter.areas} />
+            <Label>Where I’d start</Label>
+            <Text style={s.p} orphans={2} widows={2}>
+              <Rich text={letter.next} />
+            </Text>
+            <Text style={s.p} orphans={2} widows={2}>
+              <Rich text={letter.proof} />
+            </Text>
+            <PathCtaBox url={bookingUrl} parish={parishName} />
+          </>
+        ) : letter.v === 3 ? (
           <>
             <Text style={s.p}>{letter.intro}</Text>
             <Label>Your invitation checklist</Label>
@@ -584,19 +585,23 @@ function LetterPdf({ doc, letter, greeting, isPastor, bookingUrl = SCORECARD_BOO
         </View>
       </Page>
 
-      {letterOnly ? null : (
+      {/* The five areas are the scores now, so new letters end with what we
+          found on their pages, or with the letter when we found nothing. */}
+      {letterOnly || (letter.v === 4 && !letter.ev) ? null : (
       <Page size="LETTER" style={s.page}>
         <PageChrome />
         <MiniLetterhead />
         <Text style={s.h1}>{letter.ev ? "What we found" : "Your scores"}</Text>
         <Text style={[s.sub, letter.ev ? {} : { marginBottom: 12 }]}>
           {letter.ev
-            ? `What we saw on ${parishName}’s public pages, and how your answers scored.`
+            ? letter.v === 4
+              ? `What we saw on ${parishName}’s public pages.`
+              : `What we saw on ${parishName}’s public pages, and how your answers scored.`
             : "How your answers scored, by category."}
         </Text>
         {letter.ev ? <Evidence ev={letter.ev} /> : null}
-        {letter.v === 3 ? <Text style={{ fontSize: 9, color: muted, marginTop: 8, marginBottom: 2 }}>{FEED_WEEK}</Text> : null}
-        <Scores doc={doc} title={!!letter.ev || letter.v === 3} />
+        {letter.v >= 3 ? <Text style={{ fontSize: 9, color: muted, marginTop: 8, marginBottom: 2 }}>{FEED_WEEK}</Text> : null}
+        {letter.v === 4 ? null : <Scores doc={doc} title={!!letter.ev || letter.v === 3} />}
       </Page>
       )}
     </Document>

@@ -133,8 +133,8 @@ export default function Scorecard() {
     lookup.current.settled = true;
 
     const merged: Draft = { ...d, ...filled, lookupId: lookup.current.id ?? undefined };
-    // "site" (our website check) isn't a question, so it never counts as one skipped.
-    const skip = new Set(Object.keys(filled).filter((k) => k !== "site"));
+    // "site" and "flyersSeen" (our own checks) aren't questions, so they never count as skipped.
+    const skip = new Set(Object.keys(filled).filter((k) => k !== "site" && k !== "flyersSeen"));
     setDraft(merged);
     setAnswered(skip);
 

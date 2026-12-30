@@ -25,8 +25,10 @@
 import { proof } from "@/data/scorecard";
 import {
   SCORECARD_BOOKING_URL,
+  STANDING_LABEL,
   buildReport,
   choiceLabel,
+  flyersLookWeak,
   invitationStatus,
   sitePassed,
   siteLines,
@@ -110,6 +112,14 @@ export function flyerMakerLine(a: Pick<ScorecardAnswers, "flyerMaker">) {
       unsure: "",
     }[a.flyerMaker] ?? ""
   );
+}
+
+// What our own look at their flyers showed (only when most look weak).
+export function flyersSeenLine(a: Pick<ScorecardAnswers, "flyersSeen">) {
+  const f = a.flyersSeen;
+  return f && flyersLookWeak(a)
+    ? `We looked at ${f.seen} flyers from your recent posts, and ${f.weak} of them would be easy to scroll past.`
+    : "";
 }
 
 export function givingLine(a: Pick<ScorecardAnswers, "onlineGiving">) {
@@ -249,7 +259,7 @@ export function buildScorecardDoc(
 
   // 5. Flyers and sign-ups that make saying yes hard
   if (flyerGap) {
-    const saw = [flyerMakerLine(a), signupHowLine(a)].filter(Boolean);
+    const saw = [flyerMakerLine(a), flyersSeenLine(a), signupHowLine(a)].filter(Boolean);
     problems.push({
       id: "flyers",
       title:
@@ -257,6 +267,8 @@ export function buildScorecardDoc(
           ? "AI-made flyers tend to look like ads, so people scroll past"
           : a.flyerMaker === "word"
             ? "The flyers are hard to read on a phone"
+            : weakFlyers
+              ? "The flyers are easy to scroll past"
             : "Saying yes takes more steps than it should",
       saw,
       why: [
@@ -427,7 +439,7 @@ export function docToText(d: ScorecardDoc): string {
     out.push(`${i + 1}. ${p.title}`, `   Saw: ${p.saw.join(" ")}`, `   First step: ${p.firstStep}`, "");
   });
   out.push("What's working:", ...d.strengths.map((s) => `- ${s}`), "", "Scores:");
-  for (const c of d.report.categories) out.push(`- ${c.label}: ${c.checked ? `${c.grade}, ` : "not checked, "}${c.points}/${c.max}`);
+  for (const c of d.report.categories) out.push(`- ${c.label}: ${c.checked ? `${STANDING_LABEL[c.standing]}, ` : "not checked, "}${c.points}/${c.max}`);
   const note = capNote(d.report);
   if (note) out.push(note);
   return out.join("\n");

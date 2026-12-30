@@ -14,8 +14,6 @@ import {
   SITE_CHECK_POINTS,
   WEAK_FLYERS_MAX,
   WEBSITE_UNKNOWN_POINTS,
-  gradeScale,
-  type Grade,
   US_STATES,
   bands,
   categories,
@@ -43,6 +41,15 @@ export type SiteFindings = {
 };
 
 export const sitePassed = (s: SiteFindings) => [s.mobile, s.give, s.signup, s.current].filter(Boolean).length;
+
+// How their flyers look, from the graphics on their own recent posts
+// (parishProfile.ts). `seen` counts only flyers we could judge; `weak` ones
+// look AI-made or poorly made.
+export type FlyersSeen = { seen: number; weak: number };
+
+// Most of the flyers we saw look weak. One flyer isn't enough to say.
+export const flyersLookWeak = (a: Pick<ScorecardAnswers, "flyersSeen">) =>
+  !!a.flyersSeen && a.flyersSeen.seen >= 2 && a.flyersSeen.weak * 2 > a.flyersSeen.seen;
 
 export type ScorecardAnswers = {
   // Parish name from the first screen. Optional: report links made before
@@ -74,11 +81,13 @@ export type ScorecardAnswers = {
   // Our check of their homepage. Missing when we couldn't find or open it
   // (and on report links made before 2026-12-23).
   site?: SiteFindings;
+  // Our look at their flyers. Missing when we couldn't see any.
+  flyersSeen?: FlyersSeen;
 };
 
 export type ChoiceId = Exclude<
   keyof ScorecardAnswers,
-  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers" | "site"
+  "parish" | "lookupId" | "city" | "state" | "attendance" | "fbFollowers" | "igFollowers" | "site" | "flyersSeen"
 >;
 
 const choiceQuestions = questions.filter(
@@ -144,7 +153,7 @@ export function scoreAnswers(a: ScorecardAnswers) {
     ads: choicePoints("ads", a.ads),
     flyers: Math.min(
       choicePoints("flyerMaker", a.flyerMaker) + choicePoints("signupHow", a.signupHow) + choicePoints("signups", a.signups),
-      a.flyerMaker === "ai" || a.flyerMaker === "word" ? WEAK_FLYERS_MAX : Infinity,
+      invitationStatus(a).weakFlyers ? WEAK_FLYERS_MAX : Infinity,
     ),
     giving: choicePoints("onlineGiving", a.onlineGiving),
     website: a.site ? sitePassed(a.site) * SITE_CHECK_POINTS : WEBSITE_UNKNOWN_POINTS,
@@ -167,13 +176,14 @@ export type ScoreCap = { at: number; reason: "noAds" | "noGiving" | "flyers" };
 // Which of the core pieces are in place. See NO_ADS_CAP / NO_GIVING_CAP in
 // data/scorecard.ts.
 export function invitationStatus(
-  a: Pick<ScorecardAnswers, "ads" | "onlineGiving" | "flyerMaker" | "signupHow">,
+  a: Pick<ScorecardAnswers, "ads" | "onlineGiving" | "flyerMaker" | "signupHow" | "flyersSeen">,
 ) {
   const hasAds = ONGOING_AD_VALUES.includes(a.ads);
   const lowGiving = LOW_GIVING_VALUES.includes(a.onlineGiving);
   // Giving that covers all of the monthly expenses (Joe's recommendation).
   const fullGiving = a.onlineGiving === "all";
-  const weakFlyers = a.flyerMaker === "ai" || a.flyerMaker === "word";
+  // Their answer, or what we saw on their own posts.
+  const weakFlyers = a.flyerMaker === "ai" || a.flyerMaker === "word" || flyersLookWeak(a);
   const easySignup = a.signupHow === "webForm" || a.signupHow === "metaForm";
   return { hasAds, lowGiving, fullGiving, weakFlyers, easySignup };
 }
@@ -186,10 +196,23 @@ function scoreCap(a: ScorecardAnswers): ScoreCap | null {
   return null;
 }
 
-// Report-card grade for a piece (points of max) or the total (score of 100).
-export function gradeFor(points: number, max: number): Grade {
-  const pct = points / max;
-  return gradeScale.find((g) => pct >= g.min)?.grade ?? "F";
+// Where a key area stands, in plain words instead of a grade (Joe,
+// 2026-12-30: letter grades made people feel bad and said nothing useful).
+export type Standing = "yes" | "part" | "no";
+export const STANDING_LABEL: Record<Standing, string> = {
+  yes: "Working well",
+  part: "Getting there",
+  no: "Not in place yet",
+};
+
+export function areaStanding(id: CategoryId, a: ScorecardAnswers, points: number): Standing {
+  const byPoints = ({ low: "no", mid: "part", high: "yes" } as const)[tierFor(points, categories[id].max)];
+  // "Valuable" means homily clips or videos from the pastor (Joe,
+  // 2026-12-30), so posting a lot without them is never "Working well".
+  if (id === "content" && a.homilyClips !== "regularly" && byPoints === "yes") return "part";
+  // Flyers people scroll past aren't working, however easy signing up is.
+  if (id === "flyers" && invitationStatus(a).weakFlyers) return "no";
+  return byPoints;
 }
 
 export function bandFor(score: number) {
@@ -283,6 +306,14 @@ function factsFor(id: CategoryId, a: ScorecardAnswers, population: number | null
           unsure: "You’re not sure how most of your flyers are made.",
         }[a.flyerMaker] ?? "",
       );
+      if (a.flyersSeen && a.flyersSeen.seen >= 2) {
+        const { seen, weak } = a.flyersSeen;
+        lines.push(
+          weak
+            ? `We looked at ${seen} flyers from your recent posts, and ${weak} of them would be easy to scroll past.`
+            : `We looked at ${seen} flyers from your recent posts, and they look good.`,
+        );
+      }
       lines.push(
         {
           office: "To sign up, people call or email the parish office.",
@@ -343,7 +374,7 @@ export type CategoryResult = {
   points: number;
   max: number;
   tier: Tier;
-  grade: Grade;
+  standing: Standing;
   // false for the website piece when we couldn't find or open their site
   // (it gets WEBSITE_UNKNOWN_POINTS and shows as "Not checked yet").
   checked: boolean;
@@ -356,7 +387,6 @@ export type ScorecardReport = {
   score: number;
   // Sum of the category points, before any cap.
   rawScore: number;
-  grade: Grade; // the total's report-card grade
   cap: ScoreCap | null;
   band: (typeof bands)[number];
   population: number | null;
@@ -376,7 +406,7 @@ export function buildReport(a: ScorecardAnswers, population: number | null): Sco
       points,
       max,
       tier,
-      grade: gradeFor(points, max),
+      standing: areaStanding(id, a, points),
       checked: id !== "website" || !!a.site,
       status: categoryCopy[id].status[tier],
       facts: factsFor(id, a, population),
@@ -393,7 +423,6 @@ export function buildReport(a: ScorecardAnswers, population: number | null): Sco
   return {
     score: total,
     rawScore: rawTotal,
-    grade: gradeFor(total, 100),
     cap,
     band: bandFor(total),
     population,
@@ -405,7 +434,7 @@ export function buildReport(a: ScorecardAnswers, population: number | null): Sco
 // Plain-text version for the lead notification (email + Zapier).
 export function reportToText(r: ScorecardReport): string {
   const out = [
-    `Score: ${r.score}/100, grade ${r.grade} (${r.band.label})`,
+    `Score: ${r.score}/100 (${r.band.label})`,
     "",
     "Top priorities:",
     ...(r.priorities.length
@@ -418,7 +447,7 @@ export function reportToText(r: ScorecardReport): string {
       out.push(`${c.label}: ${c.points}/${c.max} (not checked, half credit)`, "");
       continue;
     }
-    out.push(`${c.label}: ${c.grade} (${c.points}/${c.max})`, `  ${c.status}`, ...c.facts.map((f) => `  - ${f}`), "");
+    out.push(`${c.label}: ${STANDING_LABEL[c.standing]} (${c.points}/${c.max})`, `  ${c.status}`, ...c.facts.map((f) => `  - ${f}`), "");
   }
   return out.join("\n");
 }
@@ -496,7 +525,17 @@ export function parseAnswers(raw: unknown): ScorecardAnswers | null {
   const parish = str(r.parish).slice(0, 120) || undefined;
   const lookupId = /^[0-9a-f-]{36}$/.test(str(r.lookupId)) ? str(r.lookupId) : undefined;
   const site = parseSite(r.site);
-  return { parish, lookupId, city, state, attendance, fbFollowers, igFollowers, ...choices, ...(site ? { site } : {}) };
+  const flyersSeen = parseFlyersSeen(r.flyersSeen);
+  return { parish, lookupId, city, state, attendance, fbFollowers, igFollowers, ...choices, ...(site ? { site } : {}), ...(flyersSeen ? { flyersSeen } : {}) };
+}
+
+function parseFlyersSeen(v: unknown): FlyersSeen | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const { seen, weak } = v as Record<string, unknown>;
+  if (!Number.isInteger(seen) || !Number.isInteger(weak)) return undefined;
+  const s = seen as number;
+  const w = weak as number;
+  return s >= 1 && s <= 50 && w >= 0 && w <= s ? { seen: s, weak: w } : undefined;
 }
 
 function parseSite(v: unknown): SiteFindings | undefined {

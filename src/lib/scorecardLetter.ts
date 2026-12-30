@@ -20,6 +20,11 @@
 // the Re: line. The AI writes the intro, the findings, what's working, the
 // next step, and one line for the cover email.
 //
+// Since 2026-12-30 (Joe) the middle of the letter is "The 5 key areas of
+// engagement": a plain standing for each (Working well / Getting there / Not
+// in place yet, from code) and a short paragraph of real feedback written for
+// that parish. No letter grades and no points per area.
+//
 // Every number the AI writes must appear in the facts we gave it; otherwise
 // we ask again, then fall back to a plain template letter built from the
 // same facts. The letter is written once, at opt-in, and travels inside the
@@ -27,9 +32,9 @@
 
 import { proof } from "@/data/scorecard";
 import { holidayVisitors, upcomingChurchDates } from "@/lib/churchCalendar";
-import { mainFeed, profileStats, type ParishProfile, type PostType, type ProfilePost } from "@/lib/parishProfile";
-import { choiceLabel, gradeFor, invitationStatus, scoreAnswers, siteLines, type ScorecardAnswers } from "@/lib/scorecard";
-import type { Grade } from "@/data/scorecard";
+import { judgedFlyers, mainFeed, profileStats, type ParishProfile, type PostType, type ProfilePost } from "@/lib/parishProfile";
+import type { CategoryId } from "@/data/scorecard";
+import { STANDING_LABEL, choiceLabel, flyersLookWeak, invitationStatus, siteLines, type ScorecardAnswers, type Standing } from "@/lib/scorecard";
 import type { ScorecardDoc } from "@/lib/scorecardReport";
 
 // ---------------------------------------------------------------------------
@@ -61,16 +66,30 @@ export type LetterFinding = {
 // posting, posts that give before they ask, ads for key asks, flyers that
 // make saying yes easy, and online giving that covers the monthly bills.
 export type PathStatus = "yes" | "part" | "no";
-// piece, status, what we saw, and (letters from 2026-12-23) the piece's
-// report-card grade from its points. Older letters have no grade and print
-// the status words instead.
-// `b` (2026-12-23): what an A looks like for that piece, printed under it.
-export type PathStep = { k: string; s: PathStatus; n: string; g?: Grade; b?: string };
+// piece, status, what we saw. Letters from 2026-12-23 to 2026-12-30 also
+// carry a letter grade, which we no longer print.
+export type PathStep = { k: string; s: PathStatus; n: string };
 
-// Letters from 2026-12-21: intro, the five-piece checklist, the piece
+// One of the five key areas: where it stands (code) and the feedback on it.
+export type LetterArea = { k: string; s: Standing | "unchecked"; t: string };
+
+// Letters from 2026-12-30: intro, the five key areas, "Where I'd start",
+// and one result that fits.
+export type ScorecardLetter = {
+  v: 4;
+  src: "ai" | "template";
+  intro: string;
+  areas: LetterArea[]; // always five, in AREA_TITLES order
+  next: string; // "Where I'd start"
+  proof: string;
+  cover: string;
+  ev?: LetterEvidence;
+};
+
+// Letters from 2026-12-21 to 2026-12-30: intro, the five-piece checklist, the piece
 // that matters most, proof, what's working (only when it's real), and
 // "Where I'd start".
-export type ScorecardLetter = {
+export type LetterV3 = {
   v: 3;
   src: "ai" | "template";
   intro: string;
@@ -109,17 +128,24 @@ export type LegacyLetter = {
   ev?: LetterEvidence;
 };
 
-export type AnyLetter = ScorecardLetter | LetterV2 | LegacyLetter;
+export type AnyLetter = ScorecardLetter | LetterV3 | LetterV2 | LegacyLetter;
 
 // The letter as plain paragraphs (Joe's notification email).
 export function letterPlainText(l: AnyLetter): string[] {
   if (l.v === 1) return l.body;
   if (l.v === 2)
     return [l.intro, ...l.findings.map((f, i) => `${i + 1}. ${f.t}. ${f.s}`), l.working, `Where I'd start: ${l.next}`, ...(l.feed ? [l.feed] : [])];
+  if (l.v === 4)
+    return [
+      l.intro,
+      ...l.areas.map((x, i) => `${i + 1}. ${x.k} (${areaStandingLabel(x.s)}): ${x.t}`),
+      `Where I'd start: ${l.next}`,
+      l.proof,
+    ];
   const mark = { yes: "[yes]", part: "[partly]", no: "[missing]" } as const;
   return [
     l.intro,
-    l.path.map((p) => `${p.g ? `[${p.g}]` : mark[p.s]} ${p.k}: ${p.n}`).join("\n"),
+    l.path.map((p) => `${mark[p.s]} ${p.k}: ${p.n}`).join("\n"),
     pathSummary(l.path),
     ...(l.gapT ? [`${l.gapT}. ${l.gap}`] : []),
     l.proof,
@@ -207,7 +233,7 @@ const GIVING_PAGE =
   "a proper giving page with a short video about the parish, a thank-you page, and a giving form right on the page";
 
 export function whereToStart(
-  a: Pick<ScorecardAnswers, "ads" | "onlineGiving" | "flyerMaker" | "signupHow" | "homilyClips" | "site">,
+  a: Pick<ScorecardAnswers, "ads" | "onlineGiving" | "flyerMaker" | "signupHow" | "homilyClips" | "site" | "flyersSeen">,
   problems: { id: string }[],
 ): StartStep {
   const o = invitationStatus(a);
@@ -265,11 +291,15 @@ export function whereToStart(
       step: "Make every flyer for Facebook and Instagram look like the parish and easy to read on a phone, with one simple next step: a short sign-up form right inside the app.",
       why: a.flyerMaker === "ai"
         ? "AI-made graphics tend to look like ads, and people scroll right past them. A flyer that looks like the parish, with one easy way to say yes, gets answered."
-        : "When saying yes takes a phone call or a paper sheet, many people who meant to sign up never do. One easy step on their phone fixes that.",
+        : o.easySignup
+          ? "People decide in a second or two whether to stop on a flyer. One that looks like the parish and reads easily gets answered."
+          : "When saying yes takes a phone call or a paper sheet, many people who meant to sign up never do. One easy step on their phone fixes that.",
       text: `I’d start with the flyers. Every flyer on Facebook and Instagram should look like the parish, be easy to read on a phone, and have one simple next step: a short sign-up form right inside the app. ${
         a.flyerMaker === "ai"
           ? "AI-made graphics tend to look like ads, and people scroll right past them."
-          : "When saying yes takes a phone call or a paper sheet, many people who meant to sign up never get around to it."
+          : o.easySignup
+            ? "People decide in a second or two whether to stop on a flyer."
+            : "When saying yes takes a phone call or a paper sheet, many people who meant to sign up never get around to it."
       }`,
     };
   }
@@ -357,112 +387,63 @@ export function facebookEngagement(profile: ParishProfile) {
 }
 
 // ---------------------------------------------------------------------------
-// The five pieces (Joe, 2026-12-21), printed as a checklist
+// The 5 key areas of engagement (Joe, 2026-12-30)
 // ---------------------------------------------------------------------------
 
-// Ordered as on /parish. Joe's headings (2026-12-23), asked as questions so
-// the grade beside each one reads as the answer.
-export const PATH_PIECES = {
-  content: "Do you post consistent, valuable content?",
-  ads: "Do you run consistent ad campaigns?",
-  flyers: "Are your flyers engaging?",
-  giving: "Does monthly giving (MRR) cover your expenses?",
-  website: "Is your website engaging?",
-} as const;
+export const AREA_IDS = ["content", "ads", "flyers", "giving", "website"] as const satisfies readonly CategoryId[];
+export type AreaId = (typeof AREA_IDS)[number];
 
-// Printed under each heading after what we saw: what an A looks like.
-// Every number here is one of Joe's benchmarks.
-export const PATH_STANDARD: Record<keyof typeof PATH_PIECES, string> = {
-  content: "An A is 3 to 5 posts a week, with a homily clip every week plus stories and photos from parish life.",
-  ads: "An A is ads running all the time for one key ministry, event, or volunteer role at a time, with a short sign-up form inside Facebook or Instagram.",
-  flyers: "An A is a flyer that looks like the parish, reads easily on a phone, and has one simple way to sign up.",
-  giving: "An A is monthly online giving (MRR, monthly recurring revenue) that covers all of the monthly expenses, apart from the Sunday offertory.",
-  website: "An A is a homepage that fits a phone, with a Give button at the top and one easy way to sign up for what’s coming up.",
+export const AREAS_HEADING = "The 5 key areas of engagement";
+export const AREA_TITLES: Record<AreaId, string> = {
+  content: "Consistently posting valuable content",
+  ads: "Asking with ads",
+  flyers: "Flyers people answer",
+  giving: "Making giving easy",
+  website: "A website that gets people to say yes",
 };
 
-type FeedCounts = { postsLast28: number; lastN: number; flyers: number; clips: number; stories: number; life: number } | null;
+export const areaStandingLabel = (s: LetterArea["s"]) => (s === "unchecked" ? "Not checked yet" : STANDING_LABEL[s]);
 
-export function buildPath(a: ScorecardAnswers, feed: FeedCounts): PathStep[] {
-  const o = invitationStatus(a);
-  // 1. Posting (Joe: minimum 3 a week, ideally 4 or 5).
-  const posting = feed
-    ? {
-        s: (feed.postsLast28 >= 12 ? "yes" : feed.postsLast28 >= 6 ? "part" : "no") as PathStatus,
-        n: `${feed.postsLast28} ${feed.postsLast28 === 1 ? "post" : "posts"} in the last 4 weeks`,
-      }
-    : {
-        s: (a.frequency === "daily" ? "yes" : a.frequency === "few" ? "part" : "no") as PathStatus,
-        n: { daily: "Almost every day", few: "2 to 3 times a week", weekly: "About once a week", rarely: "A few times a month or less" }[a.frequency] ?? "Not sure",
-      };
+// Printed when we couldn't find or open their website (never the AI).
+const WEBSITE_UNCHECKED =
+  "I couldn’t get a good look at your website, so I won’t guess. What matters is that it fits a phone, has a Give button at the top, and gives people one easy way to sign up for what’s coming up. We can look at it together on a call.";
 
-  // 2. The mix: a weekly homily clip, plus stories and parish life, not mostly flyers.
-  const clipsWeekly = a.homilyClips === "regularly";
-  const mostlyFlyers = feed && feed.lastN >= 4 ? feed.flyers * 2 > feed.lastN : a.mainContent === "flyers";
-  const mixNote = feed && feed.lastN >= 4
-    ? `Of the last ${feed.lastN} posts: ${feed.clips} homily ${feed.clips === 1 ? "clip" : "clips"}, ${feed.stories} ${feed.stories === 1 ? "story" : "stories"}, ${feed.life} parish life, ${feed.flyers} ${feed.flyers === 1 ? "flyer" : "flyers"}`
-    : `${clipsWeekly ? "Homily clips every week" : a.homilyClips === "occasionally" ? "Homily clips now and then" : "No homily clips"}${a.mainContent === "flyers" ? ", mostly flyers" : ""}`;
-  // On their pages, a full mix also needs stories or parish life in it.
-  const givesMore = feed && feed.lastN >= 4 ? feed.stories + feed.life >= 2 : a.mainContent !== "flyers";
-  const mixStatus: PathStatus = clipsWeekly && !mostlyFlyers && givesMore ? "yes" : clipsWeekly || !mostlyFlyers ? "part" : "no";
-  // 1+2. One piece now (Joe, 2026-12-23): posting often AND posts that give.
-  const content: PathStep = {
-    k: PATH_PIECES.content,
-    s: posting.s === "yes" && mixStatus === "yes" ? "yes" : posting.s === "no" && mixStatus === "no" ? "no" : "part",
-    n: `${posting.n}. ${mixNote}`,
-  };
+// What healthy looks like. Every number is one of Joe's benchmarks.
+const AREA_STANDARD: Record<AreaId, string> = {
+  content:
+    "Valuable means homily clips or videos from the pastor: free spiritual guidance people can use. A clip every week is the key, with stories and photos from parish life around it, 3 to 5 posts a week in all.",
+  ads: "Ads running all the time for one key ministry, event, or volunteer role at a time, with a short sign-up form inside Facebook or Instagram.",
+  flyers:
+    "Flyers usually go in the bulletin and on social media, so the same flyer has to work in both. It looks like the parish, reads easily on a phone, and has one simple way to sign up.",
+  giving: "Online recurring giving that covers all of the monthly expenses, apart from the Sunday offertory.",
+  website: "A homepage that fits a phone, with a Give button at the top and one easy way to sign up for what's coming up.",
+};
 
-  // 3. Ads (Joe: about $20 a day is a typical start, so under $250/month is partway).
-  const ads: PathStep = {
-    k: PATH_PIECES.ads,
-    s: a.ads === "250-1000" || a.ads === "1000+" ? "yes" : a.ads === "under250" ? "part" : "no",
-    n: { none: "No ads in the last 6 months", boosted: "A boosted post or two", under250: "Ongoing, under $250 a month", "250-1000": "Ongoing, $250 to $1,000 a month", "1000+": "Ongoing, over $1,000 a month" }[a.ads] ?? "",
-  };
+export type AreaFacts = {
+  id: AreaId;
+  title: string;
+  standing: LetterArea["s"];
+  whatWeSaw: string[]; // spoken to the reader; safe to print
+  nextMove: string;
+};
 
-  // 4. Flyers and sign-ups: well made, and one easy step to say yes.
-  const maker = { designer: "Made by a designer", templates: "Made by staff from templates", ai: "Made with AI tools", word: "Word documents or bulletin scans", unsure: "Not sure how they’re made" }[a.flyerMaker] ?? "";
-  const signup = { office: "sign-ups through the office", paper: "paper sign-ups", webForm: "an online sign-up form", metaForm: "a sign-up form inside Facebook or Instagram" }[a.signupHow] ?? "";
-  const goodFlyers = a.flyerMaker === "designer" || a.flyerMaker === "templates";
-  const flyers: PathStep = {
-    k: PATH_PIECES.flyers,
-    s: goodFlyers && o.easySignup ? "yes" : goodFlyers || o.easySignup ? "part" : "no",
-    n: [maker, signup].filter(Boolean).join(", "),
-  };
-
-  // 5. Online recurring giving (Joe: we recommend it covers all of the monthly expenses).
-  const giving: PathStep = {
-    k: PATH_PIECES.giving,
-    s: a.onlineGiving === "all" ? "yes" : a.onlineGiving === "most" || a.onlineGiving === "half" ? "part" : "no",
-    n:
-      ({ none: "Covers almost none of them", under25: "Covers less than a quarter", half: "Covers about half", most: "Covers most of them", all: "Covers all of them", unsure: "Not sure yet" }[a.onlineGiving] ?? "") +
-      (a.onlineGiving === "all" ? "" : " (we recommend all)"),
-  };
-
-  // 5. The website: only when we checked their homepage ourselves. Left off
-  //    the checklist (and the letter) when we couldn't.
-  const steps: PathStep[] = [content, ads, flyers, giving];
-  if (a.site) {
-    const s = a.site;
-    const bits = [
-      s.mobile ? "Fits a phone" : "Not built for phones",
-      s.give ? "Give button" : "no Give button",
-      s.signup ? "a way to sign up" : "no way to sign up",
-      ...(s.current ? [] : ["nothing dated this year"]),
-    ];
-    steps.push({ k: PATH_PIECES.website, s: "part", n: bits.join(", ") });
-  }
-
-  // Grades (Joe, 2026-12-23): each piece's report-card grade comes from its
-  // points, so the checklist matches the scores page. The status follows the
-  // grade: A is in place, F isn't, anything between is partway.
-  const pts = scoreAnswers(a).byCategory;
-  const ids = ["content", "ads", "flyers", "giving", "website"] as const;
-  return steps.map((step, i) => {
-    const g = gradeFor(pts[ids[i]], 20);
-    return { ...step, g, b: PATH_STANDARD[ids[i]], s: g === "A" ? "yes" : g === "F" ? "no" : "part" };
+// `clipsStale`: their pages show no homily clip or pastor video lately, so
+// the area isn't "Working well" even if they told us clips go up every week.
+export function buildAreas(doc: ScorecardDoc, clipsStale = false): AreaFacts[] {
+  return AREA_IDS.map((id) => {
+    const c = doc.report.categories.find((x) => x.id === id)!;
+    return {
+      id,
+      title: AREA_TITLES[id],
+      standing: !c.checked ? "unchecked" : id === "content" && clipsStale && c.standing === "yes" ? "part" : c.standing,
+      // The response line carries a percentage, which the letter never uses.
+      whatWeSaw: c.facts.filter((f) => !/%/.test(f)),
+      nextMove: c.fix,
+    };
   });
 }
 
-// The line under the checklist (code, so Joe's story is told the same way).
+// Letters before 2026-12-30: the line under the checklist (code, so Joe's story is told the same way).
 export function pathSummary(path: PathStep[]): string {
   const have = path.filter((p) => p.s === "yes").length;
   const part = path.filter((p) => p.s === "part").length;
@@ -541,8 +522,8 @@ const PROOF_FOR: Record<string, { fits: string; town: string; text: string }> = 
 // these; every number here is one Joe stands behind.
 function benchmarks() {
   return {
-    fivePieces:
-      "When a parish asks people to join a ministry, come to an event, volunteer, or give, five pieces decide how many say yes: valuable content posted consistently (homily clips, stories, and photos of parish life, 3 to 5 times a week), ads that put the ask in front of the right people, flyers people answer, online giving that covers the monthly bills, and a website that gets people to say yes.",
+    fiveKeyAreas:
+      "When a parish asks people to join a ministry, come to an event, volunteer, or give, five key areas of engagement decide how many say yes: valuable content posted consistently (homily clips and videos from the pastor, with stories and photos of parish life, 3 to 5 times a week), ads that put the ask in front of the right people, flyers people answer, online giving that covers the monthly bills, and a website that gets people to say yes.",
     whatMattersMost:
       "Ads for one key ministry, event, or volunteer role at a time, with a form inside Facebook or Instagram, are the surest way to get new people saying yes. Weekly homily clips raise how many say yes, because they give free spiritual guidance and people come to like the parish. Story posts and photos from parish events help people know and trust the parish. Follower count matters less than people think.",
     posting: "At least 3 posts a week; 4 or 5 is ideal. Facebook and Instagram show the same kind of post over and over to fewer people, so the mix matters too.",
@@ -609,7 +590,9 @@ export function buildLetterFacts(
     standard: CORE_FOUR_STANDARD,
     theirPosts: "from their answers only (see quizAnswers.whatTheyMostlyPost, homilyClips, howOftenTheyPost)",
   };
-  let feedCounts: FeedCounts = null;
+  let feedCounts: { lastN: number; flyers: number } | null = null;
+  let clipsStale = false;
+  let flyerLooks: { date: string; looks: string; why: string }[] = [];
   // Praise only what clears Joe's bar (no "7 likes was your best post").
   const realStrengths: string[] = [];
   // (The pieces already in place show in the checklist, so they aren't repeated here.)
@@ -622,16 +605,7 @@ export function buildLetterFacts(
     const since = (p: ProfilePost) => Math.round((nowMs - Date.parse(p.date)) / DAY);
     const in30 = (t: PostType) => sorted.filter((p) => p.type === t && since(p) <= 30).length;
     const n9 = (...t: PostType[]) => last9.filter((p) => p.type && t.includes(p.type)).length;
-    if (last9.length >= 4)
-      feedCounts = {
-        postsLast28: stats.postsLast28Days,
-        lastN: last9.length,
-        flyers: n9("flyer"),
-        clips: n9("homily_clip", "value_video"),
-        stories: n9("connection"),
-        life: n9("activity"),
-      };
-    else feedCounts = { postsLast28: stats.postsLast28Days, lastN: 0, flyers: 0, clips: 0, stories: 0, life: 0 };
+    feedCounts = last9.length >= 4 ? { lastN: last9.length, flyers: n9("flyer") } : { lastN: 0, flyers: 0 };
     // "Page of ads" comes from their answer; when their own posts aren't
     // mostly flyers, say what the posts actually show.
     const nurture = problems.find((p) => p.id === "nurture");
@@ -675,8 +649,15 @@ export function buildLetterFacts(
 
     // Rulebook checks we can see on their pages (evidence for the problems).
     const flyers9 = last9.filter((p) => p.type === "flyer").length;
+    const looksLabel = {
+      well_made: "well made",
+      ai_look: "has the look of an AI-made graphic",
+      poorly_made: "hard to read or poorly laid out",
+    } as const;
+    flyerLooks = judgedFlyers(profile, nowMs).map((p) => ({ date: longDate(p.date), looks: looksLabel[p.flyerLook.looks], why: p.flyerLook.why }));
     if (last9.length >= 4) observations.push(`Of the last ${last9.length} posts, ${flyers9} were flyers or announcements.`);
     const giving = stats.lastGivingVideo;
+    clipsStale = sorted.length >= 6 && (!giving || nowMs - Date.parse(giving) > 21 * DAY);
     const givingDays = giving ? Math.round((nowMs - Date.parse(giving)) / DAY) : null;
     if (giving && givingDays !== null && givingDays > 21) {
       observations.push(`The most recent homily clip or teaching video we found was on ${longDate(giving)}.`);
@@ -754,16 +735,28 @@ export function buildLetterFacts(
   const top3 = problems.slice(0, 3);
   const start = whereToStart(a, top3);
   const churchDates = upcomingChurchDates(now);
-  const path = buildPath(a, feedCounts);
+  const areas = buildAreas(doc, clipsStale);
   const pop = doc.report.population;
   const holiday = holidayVisitors(now);
 
   return {
     facts: {
-      // The checklist printed right after the intro (code), and the line
-      // printed under it. Don't repeat either; build on them.
-      fivePieces: path.map((p) => ({ piece: p.k, status: p.s, evidence: p.n })),
-      printedUnderTheChecklist: pathSummary(path),
+      // Where each area stands is decided and printed by code. An
+      // "unchecked" website is written by code too, so it's left out here.
+      fiveKeyAreas: areas
+        .filter((x) => x.standing !== "unchecked")
+        .map((x) => ({
+          area: x.id,
+          title: x.title,
+          standing: areaStandingLabel(x.standing),
+          whatWeSaw: x.whatWeSaw,
+          whatHealthyLooksLike: AREA_STANDARD[x.id],
+          nextMove: x.nextMove,
+        })),
+      // Our own look at the flyers on their pages. null when we saw none.
+      flyersWeLookedAt: flyerLooks.length
+        ? { count: flyerLooks.length, wellMade: flyerLooks.filter((f) => f.looks === "well made").length, mostLookWeak: flyersLookWeak(a), flyers: flyerLooks }
+        : null,
       theGap: top3[0] ?? null,
       otherGaps: top3.slice(1),
       joesBenchmarks: benchmarks(),
@@ -816,7 +809,7 @@ export function buildLetterFacts(
     problems: top3,
     start,
     evidence,
-    path,
+    areas,
   };
 }
 
@@ -824,35 +817,33 @@ export function buildLetterFacts(
 // Prompt
 // ---------------------------------------------------------------------------
 
-const SYSTEM = `You write parts of a short personal letter from Joe Jarrell, founder of Parish Media Company, to a Catholic parish that just took the Parish Invitation Scorecard, which measures how well a parish gets people to say yes: to ministries, volunteering, events, and giving. Joe helps parishes with steady posts and homily clips, good-looking flyers, Facebook/Instagram ads for key ministries, events, and volunteer roles, giving campaigns, and parish websites.
+const SYSTEM = `You write most of a short personal letter from Joe Jarrell, founder of Parish Media Company, to a Catholic parish that just took the Parish Invitation Scorecard, which measures how well a parish gets people to say yes: to ministries, volunteering, events, and giving. Joe helps parishes with steady posts and homily clips, good-looking flyers, Facebook/Instagram ads for key ministries, events, and volunteer roles, giving campaigns, and parish websites.
 
 The reader is the pastor (when reader.takenBy is set, a staff member took it for him). He's busy, not technical, careful with parish money, and moved by honesty, real numbers, and other priests' experience, not marketing. When he finishes, he should think: these people know exactly what works, they see my parish clearly, and a call is worth 30 minutes. The letter must read like Joe sat down and wrote it to THIS parish: use their own numbers, posts, dates, town, and answers, and hold them up against Joe's benchmarks.
 
 THE STORY EVERY LETTER TELLS (Joe's)
-The parish has some of the pieces, but not the full picture yet, and that's not anyone's fault. Nobody hands a parish this path. Joe has built it many times and knows exactly what works, so it can be put in place as a proven system. Never say "plug-and-play" or "system" more than once.
+There are 5 key areas to engagement. The parish has some of them going, but not the full picture yet, and that's not anyone's fault. Nobody hands a parish this. The reader should finish each area thinking "they actually looked, they're fair, and now I know what to do."
 
 HOW THE LETTER IS LAID OUT (code assembles it; you write only the pieces marked YOU)
-1. Greeting ("Hi Father,"). Code.
+1. Greeting and the score line. Code.
 2. YOU "intro": 2 or 3 sentences.
-3. "Your invitation checklist": the five pieces with what we saw for each (fivePieces), then the line printedUnderTheChecklist. Code. Don't repeat the checklist or that line. When fivePieces has only four rows (we couldn't check the website), say "the pieces", not "the five pieces", and never mention the website.
-4. A bold heading with theGap.title (code), then YOU "gap".
+3. "${AREAS_HEADING}": five numbered areas. Code prints each area's title and where it stands ("Working well", "Getting there", or "Not in place yet"). YOU write the feedback under each: "content", "ads", "flyers", "giving", "website".
+4. "Where I'd start": YOU "next_step".
 5. YOU "proof".
-6. A booking invitation. Code.
-7. "What's working": YOU "working", or "" to leave the section out.
-8. "Where I'd start": YOU "next_step".
-9. A fixed closing and sign-off. Code. It talks about doing it yourself vs. having help and invites them to a free call.
+6. A booking invitation, a fixed closing, and a sign-off. Code. The closing talks about doing it yourself vs. having help.
 Don't write a greeting, a sign-off, a closing, a call to book, or a P.S.
 
 WHAT YOU WRITE
-- "intro" (2 or 3 sentences). Sentence 1: thanks for taking the Parish Invitation Scorecard; or, if reader.takenBy is set, that takenBy took it for the parish and asked us to send him what we found, by name. Sentence 2, what we did: if weLookedUpTheirPages is true, we went through the answers and also looked up the parish's own pages (name exactly the ones in pagesWeLookedAt), and their recent posts only if weReadTheirRecentPosts is true; if false, only that we went through the answers (never imply we saw their pages or posts, don't use "look", "saw", "found", "checked", or "noticed" anywhere in the letter; credit facts to their answers instead, e.g. "Charles mentioned there haven't been ads in the last 6 months"; and never say we went only by their answers). Optional sentence 3: the parish in one line with its own numbers, e.g. weekend Mass attendance, the town and its population, and who usually answers when the parish asks for volunteers. End by leading into the checklist, e.g. "Here are the five pieces that decide how many people say yes, and where St. Clare is today." (just "the pieces" when fivePieces has four rows). Plain words: "looked up", "went through"; never "scraped", "analyzed", "audited", "data".
-- "gap" (3 to 5 sentences, 60 to 110 words): the piece that matters most (theGap). Its title is printed as the bold heading right above, so don't restate it; start with what we saw. Tell it with their own numbers held up against joesBenchmarks. Say what we saw (their answer or posts), what healthy looks like for a parish like theirs (from joesBenchmarks or pageEngagement.healthyForThisSize), and why it matters for how many people say yes when the parish asks, in Joe's plain terms (THE PLAIN WHY below). Kind: a piece that isn't in place yet, never work done poorly. You may touch on one of otherGaps in a single sentence if it's closely tied. If theGap is null, write "" (nothing is missing).
-- "proof" (1 or 2 sentences): one approved result, two at most, that fits theGap (or the step, for the giving campaign) and, where you can, the town size (approvedProof[].town vs townSize; a small town or rural parish gets a rural example). For a pastor reader, the stMonica quote is the strongest when it fits. Introduce it in Joe's voice, e.g. "We’ve seen this work in towns a lot like Acworth." Quote results accurately.
-- "working" (1 or 2 sentences, or ""): only from realStrengths, nothing else (not the checklist, not other posts). If realStrengths is empty, return "". Never praise something small or weak.
-- "next_step": "Where I'd start": the ONE first step and why it comes first. The step is already decided: whereToStart.step. Write that step, never a different one. 3 to 5 sentences, under 100 words: what it is in plain words (explain any platform term in one clause), why it comes first for THIS parish (whereToStart.why, tied to their path), and what it looks like when it's working. For an ads step, say parishes we work with usually start at about $20 a day (joesBenchmarks.ads). For a giving step, say we recommend online recurring giving cover all of the parish's monthly expenses, apart from the Sunday offertory. For a website step, say what the homepage needs (from whereToStart.step) and why; don't mention Parish Media Company building it. If holidayVisitors is set, tie the step to keeping those holiday visitors coming back afterward (holidayVisitors.idea), never a claim about their attendance. No selling and no mention of Parish Media Company doing it (the closing handles that).
-- "cover_line": the single biggest thing holding the parish back, in under 15 plain words, lowercase start, no period. Example: "the parish's asks only reach the people who already follow the page"
+- "intro" (2 or 3 sentences). Sentence 1: thanks for taking the Parish Invitation Scorecard; or, if reader.takenBy is set, that takenBy took it for the parish and asked us to send him what we found, by name. Sentence 2, what we did: if weLookedUpTheirPages is true, we went through the answers and also looked up the parish's own pages (name exactly the ones in pagesWeLookedAt), and their recent posts only if weReadTheirRecentPosts is true; if false, only that we went through the answers (never imply we saw their pages or posts, don't use "look", "saw", "found", "checked", or "noticed" anywhere in the letter; credit facts to their answers instead; and never say we went only by their answers). Sentence 3 leads into the areas, e.g. "Getting people to say yes comes down to five key areas, and here's where St. Clare is in each one." Plain words: "looked up", "went through"; never "scraped", "analyzed", "audited", "data".
+- "content", "ads", "flyers", "giving", "website": the feedback on that area. 3 or 4 sentences, 40 to 65 words each. Cover, in whatever order reads naturally: something they're doing right IF whatWeSaw really shows it (never invent or stretch praise; skip it when there's nothing), what's missing and why it matters for how many people say yes (THE PLAIN WHY), and what to do next (nextMove, made specific to this parish). Use their own numbers, posts, and answers. Your tone must match where the area stands. For an area that's "Working well", say what's good about it and how to keep it going or build on it; don't invent a problem. Don't write the title or the standing; they're printed right above. At most two numbers per area, and only ones that help make the point: feedback, not a readout. Don't make claims about who lives nearby beyond the population.
+  - "content" is about VALUABLE content, which means homily clips or videos from the pastor. That's the key to this area, so make it the main point: open with where they are on it and why it matters (free spiritual guidance is what makes people like the parish and say yes later). Then, briefly, how often they post or the mix. A homily clip that did well is worth pointing out.
+  - "flyers": flyers usually go in the bulletin and on social media, so mention both. When flyersWeLookedAt is set, say plainly how many we looked at and how many of them would be easy to scroll past (count minus wellMade), then one specific, kind detail from "why" (and its date), and say it's the ones on their page, since we haven't seen the bulletin. Poorly made or AI-looking flyers get little response. If a flyer has the look of an AI-made graphic but they didn't tell us they use AI tools, never claim it was made with AI; say it can come across like an ad. If all or most are well made, just say they look good (never "0 would be easy to scroll past"). When flyersWeLookedAt is null, go by their answers and don't imply we saw any.
+  - "website": exactly what we saw on their homepage (theirWebsite.whatWeSaw). If theirWebsite is null, return "" and never mention their website in the intro, next_step, or proof.
+- "next_step": "Where I'd start": the ONE first step and why it comes first. The step is already decided: whereToStart.step. Write that step, never a different one. 2 to 4 sentences, under 75 words. Unless it's a website step, say it happens on Facebook and Instagram (both words). Don't open with "Where I'd start"; that's the heading. The area above already explained the problem, so don't repeat it: say why this one comes before the others for THIS parish and what it looks like when it's working. For an ads step, say parishes we work with usually start at about $20 a day (joesBenchmarks.ads). If holidayVisitors is set, you may tie the step to keeping those holiday visitors coming back afterward (holidayVisitors.idea), never a claim about their attendance. No selling and no mention of Parish Media Company doing it.
+- "proof" (1 or 2 sentences): one approved result that fits the step and, where you can, the town size (approvedProof[].town vs townSize; a small town or rural parish gets a rural example). For a pastor reader, the stMonica quote is the strongest when it fits. Introduce it in Joe's voice, e.g. "We've seen this work in towns a lot like Acworth." Quote results accurately. It must name a real parish (the cost per sign-up alone isn't proof; you may add it to a named result).
+- "cover_line": the single biggest thing holding the parish back (theGap), in under 15 plain words, lowercase start, no period. Example: "the parish's asks only reach the people who already follow the page". If theGap is null: "keeping what's working and building on it".
 
-Advice ("I'd recommend", "you should", "start by") belongs only in next_step. The intro, gap, proof, and working diagnose.
-Total for everything you write: 150 to 240 words (the checklist above takes room). Be brief; don't repeat a point.
+Total for everything you write: 300 to 430 words. Every sentence should tell them something. Don't repeat a point or a sentence pattern from one area to the next.
 
 HOW MANY PEOPLE RESPOND (pageEngagement, when present)
 - Use its plainLine numbers exactly (you may reword): a typical post's likes and comments, against what a healthy parish page that size usually sees (healthyForThisSize). Never say "engagement", "engagement rate", or a percentage.
@@ -860,9 +851,9 @@ HOW MANY PEOPLE RESPOND (pageEngagement, when present)
 
 THE PLAIN "WHY" FOR EACH PROBLEM (Joe's ideas; use the idea, in your own words, never the label)
 - No ads ("ads"): regular posts reach only some of the people who follow the page, mostly the ones who already say yes. An ad puts one clear ask (a ministry, an event, a volunteer role) in front of the right people in the parish and nearby, and a short form inside Facebook or Instagram lets them say yes in seconds. Cost is per sign-up, never per person who shows up.
-- Posts that don't give before they ask ("nurture"): posts build the goodwill that makes people say yes when the parish asks. Homily clips give free spiritual guidance, so people come to like the parish, and they raise how many say yes. Stories about Father and the staff and photos from parish events help people know and trust the parish. A feed of mostly flyers is all asks, and the apps show the same kind of post to fewer people.
+- Valuable content ("nurture"): homily clips and videos from the pastor are what make posts valuable. Posts build the goodwill that makes people say yes when the parish asks. Homily clips give free spiritual guidance, so people come to like the parish, and they raise how many say yes. Stories about Father and the staff and photos from parish events help people know and trust the parish. A feed of mostly flyers is all asks, and the apps show the same kind of post to fewer people.
 - Online recurring giving ("giving"): fewer people carry cash, so the offertory alone can't carry the parish. Monthly gifts set up online come in every month. We recommend it cover all of the parish's monthly expenses, apart from the Sunday offertory. Never ask about or guess dollar amounts.
-- Flyers and sign-ups ("flyers"): a flyer that works looks like the parish, is easy to read on a phone, and has one simple next step. If they're made with AI tools, say kindly that AI-made graphics tend to look like ads and people scroll right past them (never "slop", never blame whoever makes them). If signing up means calling the office or a paper sheet, many people who meant to say yes never get around to it.
+- Flyers and sign-ups ("flyers"): people see them in the bulletin and on social media, and decide in a second or two whether to stop. A flyer that works looks like the parish, is easy to read on a phone, and has one simple next step. If they're made with AI tools, say kindly that AI-made graphics tend to look like ads and people scroll right past them (never "slop", never blame whoever makes them). If signing up means calling the office or a paper sheet, many people who meant to say yes never get around to it.
 - Too few posts ("frequency"): 3 to 5 posts a week keeps the parish on people's minds; one or two isn't enough.
 - The website ("website"): most people who hear about something at the parish check the website on their phone before they say yes. If giving or signing up takes more than a tap or two, many stop there. Say exactly what we saw on their homepage (theirWebsite.whatWeSaw), kindly: something missing, never "your website is bad" or "outdated". If theirWebsite is null, never mention their website.
 - Few followers responding ("quietFeed"): see HOW MANY PEOPLE RESPOND.
@@ -893,34 +884,21 @@ HARD RULES
 - Never mention Plan Your Visit, newcomer follow-up calls, or phone follow-up; that's not what this letter is about.
 - Facts: use only what is in the JSON. Every number you write must appear in it exactly. Numbers above ten as digits, with commas from 1,000 up. Never invent, round, combine, or estimate numbers, and never project results ("you'd get 50 families").
 - Compare the parish only to joesBenchmarks ("a healthy parish page that size usually sees…"), never to other parishes ("better than most", "most parishes", "the average parish"). Outside results only from approvedProof, at most two in the whole letter.
-- Never mention the score, points, grades, categories, the quiz itself, "the report", or AI.
+- Never mention the score, points, grades, the quiz itself, "the report", or AI.
 - Ad Library: mention it only if an observation says we checked it.
 - Refer to posts by date and what they were about; never quote more than 6 words of a caption.
 - Never mention videos, tutorials, or resources for them to watch.
 - No headings, bullet points, lists, emoji, or em dashes. At most one exclamation point.
 - Never use these words: leverage, optimize, engagement, funnel, algorithm, content strategy, brand, synergy, game-changer, unlock, elevate, journey, landscape, robust, crucial, delve.`;
 
+const AI_FIELDS = ["intro", ...AREA_IDS, "next_step", "proof", "cover_line"] as const;
+type AiOut = Record<(typeof AI_FIELDS)[number], string>;
+
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  properties: {
-    intro: { type: "string" },
-    gap: { type: "string" },
-    proof: { type: "string" },
-    working: { type: "string" },
-    next_step: { type: "string" },
-    cover_line: { type: "string" },
-  },
-  required: ["intro", "gap", "proof", "working", "next_step", "cover_line"],
-};
-
-type AiOut = {
-  intro: string;
-  gap: string;
-  proof: string;
-  working: string;
-  next_step: string;
-  cover_line: string;
+  properties: Object.fromEntries(AI_FIELDS.map((k) => [k, { type: "string" }])),
+  required: [...AI_FIELDS],
 };
 
 export const LETTER_MODEL = "gpt-5.5";
@@ -943,7 +921,6 @@ const ALWAYS_ALLOWED = ["1", "2", "3", "4", "30", "60", "90"];
 const BANNED_WORDS =
   /\b(leverage|optimi[sz]e|engagement|funnel|algorithm|content strategy|brand|synergy|game.?changer|unlock|elevate|journey|landscape|robust|crucial|delve|dear)\b/i;
 const LOOKUP_CLAIMS = /\b(look(ed)? (up|at|through)|we (checked|saw|found|noticed|pulled)|ad library|your (feed|page|posts|website|instagram|facebook) (shows|has))\b/i;
-const ADVICE = /\b(I['’]d recommend|you should|I['’]d start|start by|my advice)\b/i;
 
 // Sentences, not splitting after "St." / "Fr." and the like.
 const sentences = (s: string) =>
@@ -954,24 +931,36 @@ const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 export function checkLetter(out: AiOut, facts: LetterFacts["facts"]): string[] {
   const problems: string[] = [];
-  const prose = [out.intro, out.gap, out.proof, out.working, out.next_step].filter((x) => x.trim());
+  const areas = AREA_IDS.filter((id) => id !== "website" || facts.theirWebsite);
+  const areaTexts = areas.map((id) => out[id]);
+  const prose = [out.intro, ...areaTexts, out.next_step, out.proof].filter((x) => x.trim());
   const text = [...prose, out.cover_line].join("\n");
   const words = wordCount(prose.join(" "));
 
-  if (facts.theGap && (sentences(out.gap) < 3 || sentences(out.gap) > 5 || wordCount(out.gap) > 120))
-    problems.push(`"gap" must be 3 to 5 sentences, 60 to 110 words (you wrote ${sentences(out.gap)} sentences, ${wordCount(out.gap)} words).`);
-  if (!facts.theGap && out.gap.trim()) problems.push('Nothing is missing (theGap is null), so "gap" must be "".');
+  for (const id of areas) {
+    const [n, w] = [sentences(out[id]), wordCount(out[id])];
+    if (n < 2 || n > 5 || w < 28 || w > 75) problems.push(`"${id}" must be 3 or 4 sentences, 40 to 65 words (you wrote ${n} sentences, ${w} words).`);
+    if (/^(working well|getting there|not in place yet)\b/i.test(out[id].trim()))
+      problems.push(`Don't start "${id}" with where it stands; that's already printed above it.`);
+  }
+  if (!facts.theirWebsite && out.website.trim()) problems.push('We didn\'t check their website, so "website" must be "".');
+  if (!/\bhomil(y|ies)\b|\bvideos? from (you|your pastor|father|fr\.)/i.test(out.content))
+    problems.push('"content" must say where they are on homily clips or videos from the pastor; that\'s the key to this area.');
+  else if (!/homil|video/i.test(out.content.slice(0, 220)))
+    problems.push('"content" must open with homily clips or videos from the pastor (the main point), before how often they post or how many people respond.');
+  if (!/\bbulletins?\b/i.test(out.flyers) || !/\b(social media|facebook|instagram)\b/i.test(out.flyers))
+    problems.push('"flyers" must mention both the bulletin and social media, where flyers usually go.');
+  if (!facts.flyersWeLookedAt && LOOKUP_CLAIMS.test(out.flyers)) problems.push('We didn\'t see any of their flyers, so "flyers" must go by their answers.');
+  if (/\bAI\b/.test(text) && !/AI tools/.test(facts.quizAnswers.howFlyersAreMade))
+    problems.push("They didn't tell us they use AI tools, so don't say their flyers are made with AI. Say it can come across like an ad.");
   if (!out.proof.trim() || sentences(out.proof) > 3 || wordCount(out.proof) > 75)
-    problems.push('"proof" must be 1 or 2 sentences with one approved result (two at most).');
-  if (!facts.realStrengths.length && out.working.trim()) problems.push('realStrengths is empty, so "working" must be "".');
-  const gapT = (facts.theGap?.title ?? "").toLowerCase().replace(/[’']/g, "'");
-  if (gapT && out.gap.toLowerCase().replace(/[’']/g, "'").startsWith(gapT.slice(0, 25)))
-    problems.push('Don\'t start "gap" by repeating its title; the title is already printed as the heading. Start with what we saw.');
-  if (out.working.trim() && sentences(out.working) > 2) problems.push('"working" must be 1 or 2 sentences.');
-  if (words < 120 || words > 270) problems.push(`Everything you write together should be 150 to 240 words (you wrote ${words}).`);
+    problems.push('"proof" must be 1 or 2 sentences with one approved result.');
+  if (!/\b(St|Ss)\. |Diocese of Reno/.test(out.proof)) problems.push('"proof" must name the parish the result comes from.');
+  if (/^\W*where I['’]d start/i.test(out.next_step)) problems.push('Don\'t open next_step with "Where I\'d start"; that\'s already the heading.');
+  if (words < 220 || words > 480) problems.push(`Everything you write together should be 300 to 430 words (you wrote ${words}).`);
   if (sentences(out.intro) > 3) problems.push(`The intro must be 2 or 3 sentences (you wrote ${sentences(out.intro)}).`);
-  if (sentences(out.next_step) > 5 || wordCount(out.next_step) > 110)
-    problems.push("next_step must be one step in 3 to 5 sentences, under 100 words.");
+  if (sentences(out.next_step) > 5 || wordCount(out.next_step) > 90)
+    problems.push("next_step must be one step in 2 to 4 sentences, under 75 words.");
   const websiteStep = /\bwebsite\b/i.test(facts.whereToStart.step);
   if (websiteStep ? !/\bwebsite|homepage\b/i.test(out.next_step) : !/\b(facebook|instagram|social media)\b/i.test(out.next_step))
     problems.push(
@@ -979,7 +968,7 @@ export function checkLetter(out: AiOut, facts: LetterFacts["facts"]): string[] {
         ? "next_step must be about the website's homepage (whereToStart.step)."
         : "next_step must say the step happens on Facebook and Instagram (whereToStart.step).",
     );
-  if (!facts.theirWebsite && /\b(your|the parish['’]s|the) (web ?site|homepage)\b/i.test(text))
+  if (!facts.theirWebsite && /\b(your|the parish['’]s|the) (web ?site|homepage)\b/i.test([out.intro, out.content, out.next_step, out.proof].join(" ")))
     problems.push("We didn't check their website, so don't mention it.");
   if (/\b(video|tutorial|house of studies)s?\b.*\b(watch|link)\b|\bwatch (video|tutorial)s?\b/i.test(text))
     problems.push("Don't point them to videos, tutorials, or resources.");
@@ -997,9 +986,6 @@ export function checkLetter(out: AiOut, facts: LetterFacts["facts"]): string[] {
   if (/\bdead\b/i.test(text)) problems.push('Never call the page "dead".');
   const goal = text.match(/\byour (goals?|hopes?|aims?|priorit(?:y|ies)|dreams?)\b|\b(?:you['’]re|you are) (?:hoping|trying|wanting|looking) to\b/i);
   if (goal) problems.push(`"${goal[0]}": don't state the parish's goals or hopes; they didn't tell us. Speak about goals in general terms.`);
-  const early = [out.intro, out.gap, out.proof, out.working].join(" ");
-  const advice = early.match(ADVICE);
-  if (advice) problems.push(`Keep advice to next_step only ("${advice[0]}" appears earlier). Everything else diagnoses.`);
   if (/\b(scrap(e|ed|ing)|analy[sz]\w*|audit\w*|data)\b/i.test(text)) problems.push('Say "looked up" or "went through", never scraped, analyzed, audited, or data.');
   if (!out.cover_line.trim()) problems.push("cover_line is required.");
 
@@ -1013,7 +999,7 @@ export function checkLetter(out: AiOut, facts: LetterFacts["facts"]): string[] {
   if ((text.match(/!/g) ?? []).length > 1) problems.push("At most one exclamation point.");
   if (/\p{Extended_Pictographic}/u.test(text)) problems.push("No emoji.");
   if (/^\s*([-*•#]|\d+[.)])\s/m.test(prose.join("\n"))) problems.push("No bullets or headings.");
-  if (/\*\*/.test([out.intro, out.gap, out.proof, out.working, out.cover_line].join(" ")))
+  if (/\*\*/.test([out.intro, ...areaTexts, out.proof, out.cover_line].join(" ")))
     problems.push("Bold only in next_step.");
   if (/\*/.test(out.cover_line)) problems.push("No bold or italics in cover_line.");
   const marked = prose.join("\n");
@@ -1075,7 +1061,7 @@ export async function writeScorecardLetter(
   // "What we found" page). The letter must fit on 2.
   letterPages?: (l: ScorecardLetter) => Promise<number>,
 ): Promise<ScorecardLetter> {
-  const { facts, problems, start, evidence, path } = buildLetterFacts(doc, a, profile, lead, now);
+  const { facts, problems, start, evidence, areas } = buildLetterFacts(doc, a, profile, lead, now);
   if (key) {
     const messages = [
       { role: "system", content: SYSTEM },
@@ -1090,23 +1076,24 @@ export async function writeScorecardLetter(
         let issues = checkLetter(out, facts);
         if (!issues.length) {
           const letter: ScorecardLetter = {
-            v: 3,
+            v: 4,
             src: "ai",
             intro: tidyText(out.intro),
-            path,
-            gapT: problems[0]?.title ?? "",
-            gap: problems[0] ? tidyText(out.gap) : "",
-            proof: tidyText(out.proof),
-            working: facts.realStrengths.length ? tidyText(out.working) : "",
+            areas: areas.map((x) => ({
+              k: x.title,
+              s: x.standing,
+              t: x.standing === "unchecked" ? WEBSITE_UNCHECKED : tidyText(out[x.id]),
+            })),
             next: tidyText(out.next_step),
+            proof: tidyText(out.proof),
             cover: tidyText(out.cover_line).replace(/\.$/, ""),
             ev: evidence,
           };
           const pages = letterPages ? await letterPages(letter).catch(() => 2) : 2;
           if (pages <= 2) return letter;
-          const words = wordCount([letter.intro, letter.gap, letter.proof, letter.working, letter.next].join(" "));
+          const words = wordCount([letter.intro, ...letter.areas.map((x) => x.t), letter.proof, letter.next].join(" "));
           issues = [
-            `The letter runs onto a third page. Cut about 50 words, to about ${Math.max(150, words - 50)} (you wrote ${words}): shorten and drop anything repeated.`,
+            `The letter runs onto a third page. Cut about 50 words, to about ${Math.max(260, words - 50)} (you wrote ${words}): shorten and drop anything repeated.`,
           ];
         }
         console.warn("Scorecard letter failed checks:", issues);
@@ -1120,8 +1107,6 @@ export async function writeScorecardLetter(
       }
     }
   }
-  const eng = facts.pageEngagement;
-  const weak = eng && (eng.band === "low" || eng.band === "underperforming");
   return templateLetter(doc, a, {
     lookedUp: facts.weLookedUpTheirPages,
     postsToo: facts.weReadTheirRecentPosts,
@@ -1129,8 +1114,7 @@ export async function writeScorecardLetter(
     problems,
     start,
     evidence,
-    path,
-    engagementLine: weak ? eng.plainLine : undefined,
+    areas,
   });
 }
 
@@ -1138,20 +1122,19 @@ export async function writeScorecardLetter(
 // Template letter (no API key, the AI failed, or an old report link)
 // ---------------------------------------------------------------------------
 
-const QUIET_FEED_WHY =
-  "When few people respond to a post, Facebook and Instagram show it to fewer people, so most of the people following the page, parishioners included, never see it.";
-const TEMPLATE_WHY: Record<string, string> = {
-  ads: "Regular posts reach only some of the people who follow the page, mostly the ones who already say yes. An ad puts one clear ask in front of the right people in the parish and nearby, and a short form inside Facebook or Instagram lets them say yes in seconds.",
-  nurture:
-    "Homily clips give people free spiritual guidance, so they come to like the parish, and stories and photos of parish life help them know and trust it. That goodwill is what makes them say yes when the parish asks.",
-  giving:
-    "Fewer people carry cash, so the offertory alone can’t carry the parish. Monthly gifts set up online come in every month. We recommend online recurring giving cover all of the monthly expenses, apart from the Sunday offertory.",
-  flyers:
-    "A flyer that works looks like the parish, is easy to read on a phone, and has one simple next step, like a short form people can fill out on the spot.",
-  frequency: "Three to five posts a week keeps the parish on people’s minds. One or two isn’t enough.",
-  quietFeed: QUIET_FEED_WHY,
-  website:
-    "Most people who hear about something at the parish check the website on their phone before they say yes. If giving or signing up takes more than a tap or two, many of them stop there.",
+const TEMPLATE_WHY: Record<AreaId, string> = {
+  content: "Homily clips and videos from the pastor give people something for free, and that goodwill is what makes them say yes when the parish asks.",
+  ads: "An ad puts one clear ask in front of the right people in the parish and nearby.",
+  flyers: "Flyers usually go in the bulletin and on social media, and people decide in a second or two whether to stop.",
+  giving: "Fewer people carry cash, and monthly gifts set up online come in every month.",
+  website: "Most people check the website on their phone before they say yes.",
+};
+const TEMPLATE_KEEP: Record<AreaId, string> = {
+  content: "Keep the weekly clip going, with stories and photos from parish life around it.",
+  ads: "Keep testing fresh versions, because the same people nearby see them often.",
+  flyers: "Keep them simple, with one easy way to sign up.",
+  giving: "Keep inviting new parishioners to give monthly.",
+  website: "Keep what’s coming up at the top so there’s always something to say yes to.",
 };
 const TEMPLATE_PROOF: Record<string, string> = {
   ads: `${proof.adsCost} ${proof.stPatrick}`,
@@ -1174,44 +1157,40 @@ export function templateLetter(
     problems?: LetterProblem[];
     start?: StartStep;
     evidence?: LetterEvidence;
-    path?: PathStep[];
-    engagementLine?: string; // followers vs. responses, when few respond
+    areas?: AreaFacts[];
   } = {},
 ): ScorecardLetter {
   const problems: LetterProblem[] =
     opts.problems ?? doc.problems.map((p) => ({ id: p.id, title: p.title, whatWeSaw: p.saw, firstStep: p.firstStep }));
   const top = problems[0];
-  const posting = top && (top.id === "nurture" || top.id === "frequency");
-  const evidence = posting && opts.engagementLine ? opts.engagementLine : (top?.whatWeSaw.filter(Boolean).slice(0, 2).join(" ") ?? "");
-  const why = posting && opts.engagementLine ? QUIET_FEED_WHY : top ? (TEMPLATE_WHY[top.id] ?? "") : "";
   const start = opts.start ?? whereToStart(a, problems);
   const parish = doc.parish === "Your parish" ? "the parish" : doc.parish;
-  const path = opts.path ?? buildPath(a, null);
-  // Four rows when we couldn't check the website.
-  const lead =
-    path.length === 5
-      ? `Here are the five pieces that decide how many people say yes, and where ${parish} is today.`
-      : `Here are the pieces that decide how many people say yes, and where ${parish} is today.`;
+  const areas = opts.areas ?? buildAreas(doc);
+  const lead = `Getting people to say yes comes down to five key areas, and here’s where ${parish} is in each one.`;
   const did = opts.lookedUp
     ? opts.postsToo === false
       ? "I went through the answers, and we also looked at the parish’s website."
       : "I went through the answers, and we also looked up the parish’s pages and recent posts."
     : "I went through the answers.";
   return {
-    v: 3,
+    v: 4,
     src: "template",
     intro: opts.takenBy
       ? `${opts.takenBy} took the Parish Invitation Scorecard for the parish and asked me to send you what we found. ${did} ${lead}`
       : `Thanks for taking the Parish Invitation Scorecard. ${did.replace("the answers", "your answers")} ${lead}`,
-    path,
-    gapT: top?.title ?? "",
-    gap: top ? `${evidence} ${why}`.trim() : "",
+    areas: areas.map((x) => ({
+      k: x.title,
+      s: x.standing,
+      t:
+        x.standing === "unchecked"
+          ? WEBSITE_UNCHECKED
+          : [...x.whatWeSaw.slice(0, x.id === "content" || x.id === "flyers" ? 4 : 3), TEMPLATE_WHY[x.id], x.standing === "yes" ? TEMPLATE_KEEP[x.id] : x.nextMove].join(" "),
+    })),
     proof: top
       ? top.id === "website" && a.site?.give
         ? PROOF_FOR.stJosephForm.text
         : (TEMPLATE_PROOF[top.id] ?? proof.adsCost)
       : proof.stJosephGiving,
-    working: "",
     next: start.text,
     cover: top ? lowerFirst(top.title) : "keeping what’s working and building on it",
     ev: opts.evidence,

@@ -14,7 +14,7 @@
 // the quiz answers we no longer need to ask.
 
 import { apifySearch, cityParts, findParishPages, type ParishPages } from "@/lib/parishFinder";
-import { sitePassed, type FollowerCount, type SiteFindings } from "@/lib/scorecard";
+import { sitePassed, type FlyersSeen, type FollowerCount, type SiteFindings } from "@/lib/scorecard";
 import { checkParishWebsite } from "@/lib/websiteCheck";
 
 export type PostType = "homily_clip" | "value_video" | "activity" | "connection" | "flyer" | "filler";
@@ -29,7 +29,12 @@ export type ProfilePost = {
   comments: number;
   type: PostType | null; // null when labeling failed
   hasClearNextStep: boolean | null; // flyers only
+  flyerLook?: FlyerLook | null; // flyers only; null when we couldn't judge it
 };
+
+// How a flyer looks to someone scrolling past (Joe, 2026-12-30: AI-looking or
+// poorly made flyers get little response).
+export type FlyerLook = { looks: "well_made" | "ai_look" | "poorly_made"; why: string };
 
 export type ParishProfile = {
   input: { name: string; city: string; state: string; email?: string };
@@ -46,6 +51,8 @@ export type ParishProfile = {
 const APIFY = "https://api.apify.com/v2/acts";
 const POSTS_PER_PLATFORM = 12;
 const LABEL_MODEL = "gpt-5.4-mini";
+const FLYER_MODEL = "gpt-5.5"; // judging design needs the better eye
+const MAX_FLYERS_JUDGED = 8; // per platform
 
 async function apify<T>(actor: string, input: unknown, token: string, timeoutMs = 120_000): Promise<T[]> {
   const res = await fetch(`${APIFY}/${actor}/run-sync-get-dataset-items`, {
@@ -83,7 +90,8 @@ type FbPost = { url?: string; time?: string; isVideo?: boolean; text?: string; l
 type IgProfile = { username?: string; followersCount?: number };
 type IgPost = { url?: string; timestamp?: string; type?: string; caption?: string; likesCount?: number; commentsCount?: number; displayUrl?: string };
 
-type RawPost = Omit<ProfilePost, "type" | "hasClearNextStep"> & { image?: string };
+// `image` is for labeling; `fullImage` is the biggest copy, for judging flyers.
+type RawPost = Omit<ProfilePost, "type" | "hasClearNextStep" | "flyerLook"> & { image?: string; fullImage?: string };
 
 async function pullFacebook(url: string, token: string) {
   const [page, posts] = await Promise.all([
@@ -99,6 +107,7 @@ async function pullFacebook(url: string, token: string) {
     likes: num(p.likes),
     comments: num(p.comments),
     image: p.media?.[0]?.thumbnail ?? p.media?.[0]?.photo_image?.uri,
+    fullImage: p.media?.[0]?.photo_image?.uri ?? p.media?.[0]?.thumbnail,
   }));
   return { page, posts: raw };
 }
@@ -118,6 +127,7 @@ async function pullInstagram(url: string, token: string) {
     likes: num(p.likesCount),
     comments: num(p.commentsCount),
     image: p.displayUrl,
+    fullImage: p.displayUrl,
   }));
   return { profile, posts: raw };
 }
@@ -188,6 +198,53 @@ async function labelPost(p: RawPost, key: string): Promise<Pick<ProfilePost, "ty
   }
 }
 
+// A second, closer look at the flyers only, at full size.
+const FLYER_SYSTEM = `You look at one graphic a Catholic parish posted on social media and judge how it comes across to a parishioner scrolling on a phone. Judge only the design you can see, never the event.
+- well_made: clean and easy to read on a phone. Clear headline, not much text, good photo or simple artwork, looks like a real parish made it. Simple Canva templates count as well made when they're readable.
+- ai_look: clearly has the look of AI-generated art: garbled or misspelled lettering, melted hands or faces, glossy over-rendered people or saints, ornate clutter that doesn't make sense. Only pick this when you can point to a visible sign. Traditional sacred art and stock illustrations are NOT ai_look.
+- poorly_made: hard to read or put together badly: too much text, tiny type, clashing colors, stretched or blurry images, a Word document or a scanned bulletin page.
+- cant_tell: it isn't a designed graphic (a plain photo, a video frame), or it's too small or blurry to judge fairly.
+When torn between well_made and something worse, pick well_made.
+"why": the visible reason in under 15 plain, kind words, e.g. "a lot of small text, so the date is hard to find on a phone".`;
+
+const FLYER_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    looks: { type: "string", enum: ["well_made", "ai_look", "poorly_made", "cant_tell"] },
+    why: { type: "string" },
+  },
+  required: ["looks", "why"],
+};
+
+export async function judgeFlyer(p: RawPost, key: string): Promise<FlyerLook | null> {
+  try {
+    const img = p.isVideo ? null : await imageDataUrl(p.fullImage);
+    if (!img) return null;
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: FLYER_MODEL,
+        reasoning_effort: "low",
+        messages: [
+          { role: "system", content: FLYER_SYSTEM },
+          { role: "user", content: [{ type: "image_url", image_url: { url: img, detail: "high" } }] },
+        ],
+        response_format: { type: "json_schema", json_schema: { name: "flyer_look", strict: true, schema: FLYER_SCHEMA } },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`OpenAI ${res.status}`);
+    const j = (await res.json()) as { choices: { message: { content: string } }[] };
+    const out = JSON.parse(j.choices[0].message.content) as { looks: FlyerLook["looks"] | "cant_tell"; why: string };
+    return out.looks === "cant_tell" ? null : { looks: out.looks, why: out.why.slice(0, 160) };
+  } catch (err) {
+    console.error("Flyer check failed:", err);
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The whole lookup
 // ---------------------------------------------------------------------------
@@ -238,9 +295,16 @@ export async function buildParishProfile(
 
   const raw = [...(facebook && fb ? fb.posts : []), ...(ig ? ig.posts : [])];
   const labels = await Promise.all(raw.map((p) => labelPost(p, keys.openai)));
+  const looks = await Promise.all(
+    raw.map((p, i) => {
+      const flyersBefore = raw.slice(0, i).filter((q, k) => q.platform === p.platform && labels[k].type === "flyer").length;
+      return labels[i].type === "flyer" && flyersBefore < MAX_FLYERS_JUDGED ? judgeFlyer(p, keys.openai) : null;
+    }),
+  );
   const posts: ProfilePost[] = raw.map((p, i) => {
-    const post: ProfilePost & { image?: string } = { ...p, ...labels[i] };
+    const post: ProfilePost & { image?: string; fullImage?: string } = { ...p, ...labels[i], flyerLook: looks[i] };
     delete post.image;
+    delete post.fullImage;
     return post;
   });
 
@@ -266,6 +330,12 @@ export function mainFeed(profile: ParishProfile, now = Date.now()) {
   const all = (platform: ProfilePost["platform"]) => profile.posts.filter((p) => p.platform === platform);
   const platform = fb.length >= ig.length ? "facebook" : "instagram";
   return { platform, recent: platform === "facebook" ? fb : ig, all: all(platform) } as const;
+}
+
+// The flyers we could judge on the main feed (not both, since most parishes
+// post the same flyer to each).
+export function judgedFlyers(profile: ParishProfile, now = Date.now()) {
+  return mainFeed(profile, now).all.flatMap((p) => (p.type === "flyer" && p.flyerLook ? [{ ...p, flyerLook: p.flyerLook }] : []));
 }
 
 export type ProfileStats = {
@@ -314,11 +384,15 @@ export type DerivedAnswers = Partial<{
   mainContent: string;
   // Not a question: the website piece, scored only from our check.
   site: SiteFindings;
+  // Not a question either: how the flyers on their pages look.
+  flyersSeen: FlyersSeen;
 }>;
 
 export function deriveAnswers(profile: ParishProfile, now = Date.now()): DerivedAnswers {
   const out: DerivedAnswers = {};
   if (profile.site) out.site = profile.site;
+  const flyers = judgedFlyers(profile, now);
+  if (flyers.length) out.flyersSeen = { seen: flyers.length, weak: flyers.filter((p) => p.flyerLook.looks !== "well_made").length };
   if (profile.facebook?.followers != null) out.fbFollowers = profile.facebook.followers;
   if (profile.instagram?.followers != null) out.igFollowers = profile.instagram.followers;
   // A confirmed Facebook page that links no Instagram, on a site that links
@@ -374,6 +448,9 @@ export function profileToText(profile: ParishProfile, now = Date.now()): string 
       `Last homily clip or teaching video: ${s.lastGivingVideo ? s.lastGivingVideo.slice(0, 10) : "none found"}`,
       `Flyers without a clear next step: ${s.flyersWithoutNextStep}`,
     );
+    const label = { well_made: "well made", ai_look: "looks AI-made", poorly_made: "poorly made" } as const;
+    for (const p of judgedFlyers(profile, now))
+      lines.push(`Flyer ${p.date.slice(0, 10)}: ${label[p.flyerLook.looks]} (${p.flyerLook.why}) ${p.url}`);
   }
   if (profile.pages.notes.length) lines.push(...profile.pages.notes.map((n) => `Note: ${n}`));
   return lines.join("\n");

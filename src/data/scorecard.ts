@@ -19,7 +19,8 @@
 //       engagement 8) / 2
 //   Ask with ads         = ads 20
 //   Flyers people answer = how flyers are made 8 + how people sign up 6 + who answers 6,
-//       capped at WEAK_FLYERS_MAX (a D) when flyers are AI-made or Word/bulletin scans
+//       capped at WEAK_FLYERS_MAX when flyers are AI-made, Word/bulletin scans,
+//       or look that way on their pages (our own check, parishProfile.ts)
 //   Make giving easy     = share of monthly expenses online recurring giving covers 20
 //   A website that gets people to say yes = our own check of their homepage,
 //       never a question (src/lib/websiteCheck.ts): works on a phone 5,
@@ -159,6 +160,7 @@ export const questions: Question[] = [
     id: "flyerMaker",
     category: "flyers",
     question: "How are most of your flyers made?",
+    hint: "Think of the ones in your bulletin and on social media.",
     // Joe (2026-12-21): AI-made flyers tank response. The report says so
     // kindly ("they tend to look like ads"), never "slop".
     choices: [
@@ -177,7 +179,7 @@ export const questions: Question[] = [
       "In the last 6 months, has your parish run paid Facebook or Instagram ads for events, ministries, or volunteer roles?",
     choices: [
       { value: "none", label: "No", points: 0 },
-      // Joe (2026-12-23): boosting is a real start, so a D, not an F.
+      // Joe (2026-12-23): boosting is a real start, so it earns some credit.
       { value: "boosted", label: "We boosted a post or two", points: 6 },
       { value: "under250", label: "Yes, ongoing, under $250/month", points: 12 },
       { value: "250-1000", label: "Yes, $250–$1,000/month", points: 18 },
@@ -359,22 +361,10 @@ export const categories: Record<
 export const categoryOrder: CategoryId[] = ["content", "ads", "flyers", "giving", "website"];
 
 // Flyers made with AI tools (everyone can tell), or Word documents and
-// bulletin scans (hard to read on a phone), top out at a D (Joe, 2026-12-23),
-// however easy signing up is.
+// bulletin scans (hard to read on a phone), stay under half credit
+// (Joe, 2026-12-23), however easy signing up is. The same goes for flyers that
+// look AI-made or poorly made when we check their recent posts (2026-12-30).
 export const WEAK_FLYERS_MAX = 9;
-
-// Report-card grades (Joe, 2026-12-23), by share of the piece's points (or of
-// 100 for the total): A 17-20, B 14-16, C 10-13, D 6-9, F 0-5. Curved on
-// purpose: F means "not in place yet", not "below 60%". The cutoffs match
-// the score bands below (85, 70, 50, 30).
-export type Grade = "A" | "B" | "C" | "D" | "F";
-export const gradeScale: { min: number; grade: Grade }[] = [
-  { min: 0.85, grade: "A" },
-  { min: 0.7, grade: "B" },
-  { min: 0.5, grade: "C" },
-  { min: 0.3, grade: "D" },
-  { min: 0, grade: "F" },
-];
 
 // The website piece: 5 points per check we can see on their homepage.
 export const SITE_CHECK_POINTS = 5;
@@ -427,14 +417,14 @@ export const bands: { min: number; label: string; tone: BandTone; summary: strin
     label: "Partly in Place",
     tone: "atRisk",
     summary:
-      "Some of the pieces are there, but not all five yet, so most asks reach the same few people.",
+      "Some of the five key areas are in place, but not all of them yet, so most asks reach the same few people.",
   },
   {
     min: 0,
     label: "Just Getting Started",
     tone: "critical",
     summary:
-      "Most of the five pieces aren’t in place yet, so the parish’s asks reach few people. Each piece you add will make a real difference.",
+      "Most of the five key areas aren’t in place yet, so the parish’s asks reach few people. Each one you add will make a real difference.",
   },
 ];
 

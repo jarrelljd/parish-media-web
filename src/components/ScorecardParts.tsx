@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { BandTone, Tier } from "@/data/scorecard";
-import type { ScorecardAnswers, ScorecardReport } from "@/lib/scorecard";
+import { STANDING_LABEL, type ScorecardAnswers, type ScorecardReport } from "@/lib/scorecard";
 import { capNote } from "@/lib/scorecardReport";
 
 // Pieces shared by the scorecard quiz (/scorecard) and its summary page
@@ -188,7 +188,7 @@ export function CategoryBars({ report }: { report: ScorecardReport }) {
             <span className="font-medium text-navy">{c.label}</span>
             <span className="shrink-0 text-sm tabular-nums text-navy/60">
               <span className={`mr-2 text-sm font-semibold ${tierText[c.tier]}`}>
-                {c.checked === false ? "Not checked yet" : `Grade ${c.grade}`}
+                {c.checked === false ? "Not checked yet" : STANDING_LABEL[c.standing]}
               </span>
               {c.points}/{c.max}
             </span>

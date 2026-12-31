@@ -17,7 +17,7 @@ import { FacebookLogo, InstagramLogo } from "./SocialIcons";
 // say yes (to ministries, volunteering, events, and giving). Two plans
 // (Joe, 2026-12-31, dropped the $250/mo website-only plan from this page):
 // Full $997/mo (the whole system, the clear ideal choice) and Premium
-// $30k/yr (adds the on-site filming trip, giving campaigns, and Plan Your
+// $40k/yr (adds the on-site filming trip, giving campaigns, and Plan Your
 // Visit campaigns).
 // /monthly-giving redirects here.
 
@@ -43,7 +43,7 @@ const FAQS = [
     question: "How much does it cost?",
     answer: [
       "Most parishes choose the full system at $997 a month: homily clips, posts, flyers, ads, landing pages, and your website.",
-      "Premium is $30,000 a year. It adds an on-site filming trip with your pastor and parish, recurring giving campaigns, and Plan Your Visit campaigns. Ad spend is separate and charged directly to your parish by Meta.",
+      "Premium is $40,000 a year. It adds an on-site filming trip with your pastor and parish, recurring giving campaigns, and Plan Your Visit campaigns. Ad spend is separate and charged directly to your parish by Meta.",
     ],
   },
   {
@@ -403,10 +403,10 @@ export default function ParishGrowthContent() {
         </div>
       </section>
 
-      {/* The five pieces from the Parish Invitation Scorecard */}
+      {/* The five pieces */}
       <TitheRoadmap
         heading={<>The 5 pieces that get people to say&nbsp;yes</>}
-        subheading={<>Nurture first, then ask. These are the five pieces our Parish Invitation Scorecard measures, and we build them for&nbsp;you.</>}
+        subheading={<>Nurture first, then ask. We build all five pieces for&nbsp;you.</>}
         steps={STEPS}
         destination={<>More people saying yes when your parish&nbsp;asks</>}
       />
@@ -442,7 +442,7 @@ export default function ParishGrowthContent() {
               <p className="font-serif text-3xl font-semibold">Premium</p>
               <p className="mt-1 text-vellum/60">For parishes ready to go&nbsp;all&nbsp;in</p>
               <p className="mt-4 font-serif text-5xl font-medium text-gilt-light">
-                $30,000<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;year</span>
+                $40,000<span className="font-sans text-xl font-normal text-vellum/60"> a&nbsp;year</span>
               </p>
               <ul className="mt-8 space-y-4">
                 {PREMIUM_PLAN.map((item) => (

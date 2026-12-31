@@ -213,15 +213,14 @@ export default function FreeWebsiteContent() {
       <section id="hero" className="min-h-lvh bg-ink px-6 pb-12 pt-14 text-center sm:pb-16 sm:pt-12">
         <div className="mx-auto max-w-4xl">
           <h1 className="text-balance font-serif text-[2.6rem] font-medium leading-[1.04] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
-            A Beautiful New Parish Website in 72&nbsp;Hours
+            We&rsquo;ll Redesign Your Parish Website for Free in 72&nbsp;Hours
           </h1>
           <p
             className="mx-auto mt-5 max-w-2xl text-balance text-base leading-snug text-vellum/80 motion-safe:animate-fade-up sm:text-xl sm:leading-normal"
             style={{ animationDelay: "240ms" }}
           >
-            We&rsquo;ll redesign your whole website for free. If you love it,
-            it&rsquo;s $250 a month with no build fee. If you don&rsquo;t, you
-            owe&nbsp;nothing.
+            See the finished site first. If you love it, it&rsquo;s $250 a month
+            with no build fee. If&nbsp;not, you owe&nbsp;nothing.
           </p>
         </div>
         <div

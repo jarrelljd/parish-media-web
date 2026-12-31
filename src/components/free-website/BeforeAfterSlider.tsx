@@ -41,6 +41,23 @@ export default function BeforeAfterSlider({
   const [touched, setTouched] = useState(!hint);
   const box = useRef<HTMLDivElement>(null);
   const touchedRef = useRef(!hint);
+  const video = useRef<HTMLVideoElement>(null);
+
+  // Below the fold, the clip only downloads and plays once it's on screen.
+  useEffect(() => {
+    const v = video.current;
+    if (priority || !v) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [priority]);
 
   const stopHint = () => {
     touchedRef.current = true;
@@ -58,7 +75,7 @@ export default function BeforeAfterSlider({
       const t0 = performance.now();
       const step = (now: number) => {
         if (touchedRef.current) return;
-        const elapsed = now - t0;
+        const elapsed = Math.max(0, now - t0); // first frame can predate t0
         const leg = Math.floor(elapsed / DEMO_LEG);
         if (leg >= path.length - 1) {
           setPos(start);
@@ -97,7 +114,9 @@ export default function BeforeAfterSlider({
           <video
             src={afterVideo.src}
             poster={afterVideo.poster}
-            autoPlay
+            ref={video}
+            autoPlay={priority}
+            preload={priority ? "auto" : "none"}
             muted
             loop
             playsInline

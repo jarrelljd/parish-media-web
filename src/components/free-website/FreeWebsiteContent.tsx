@@ -1,15 +1,21 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { Check } from "lucide-react";
 import ScrollToBookingButton from "@/components/ScrollToBookingButton";
-import { REDESIGNS } from "@/data/freeWebsite";
+import { REDESIGNS, type Redesign } from "@/data/freeWebsite";
+import { PRIEST_TESTIMONIALS } from "@/data/priestTestimonials";
 import BeforeAfterSlider from "./BeforeAfterSlider";
 import { BrowserFrame } from "./StylePicker";
 import FreeWebsiteForm from "./FreeWebsiteForm";
 import StoryRail, { type StoryStep } from "@/components/results/StoryRail";
+import frFlemingPhoto from "../../../public/images/clients/fr-nicholas-fleming.jpg";
+import frLintonPhoto from "../../../public/images/clients/fr-nathan-linton.jpg";
+import johnLujanPhoto from "../../../public/images/clients/john-lujan-headshot.png";
 
-// The free website redesign landing page (/free-website). One goal: get the
-// parish's current site address. The form sits at #book so the shared
-// top-bar button scrolls to it.
+// The free website redesign landing page (/free-website). Re-aimed 2026-12-31
+// (Joe): lead with a beautiful site at a low price, not with auto-updating.
+// This page is the current agreement: free redesign, $250 a month, no build
+// fee, pay only after approval, month to month, live within 30 days of
+// approval. The form sits at #book so the shared top-bar button scrolls to it.
 
 const BUTTON_BASE =
   "inline-flex items-center justify-center rounded-full px-10 py-4 text-base font-semibold shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0";
@@ -21,65 +27,107 @@ const h2 = "font-serif text-4xl font-medium leading-[1.08] text-balance sm:text-
 const hero = REDESIGNS.find((r) => r.key === "st-patrick")!;
 
 const INCLUDED = [
-  "The whole website, not just a homepage",
-  "Mass and confession times right on the homepage",
-  "A Plan Your Visit page with a simple sign-up form",
-  "Events, bulletins, and ministries, all easy to find",
-  "A clear Give button",
-  "Built for phones first",
-  "English and Spanish, if your parish needs it",
-  "Your content and photos moved over for you",
+  "Mass and confession times on the homepage",
+  "A Plan Your Visit page for newcomers",
+  "Events, bulletins, ministries, and sacraments",
+  "A clear Give button that uses your current giving\u00a0system",
+  "Easy to read on any phone",
+  "English and Spanish, if you need it",
 ];
 
-// How a live site updates itself (the paid hosting service), on the same
-// scroll-drawn gold line as /results and /free-guide. Claims match the site
-// editor SOP: the weekly job (Mondays) reads the bulletin and posts events
-// and parish updates to the homepage; it never changes Mass times or pages.
-// Everything else goes through Clip (next section).
-const AUTO_STEPS: StoryStep[] = [
+const STEPS: StoryStep[] = [
   {
     marker: "1",
-    label: "Every Monday",
-    title: "It reads your latest bulletin",
-    body: <p>Your website opens the newest bulletin on its own. Nobody has to upload, forward, or remember&nbsp;anything.</p>,
+    title: "We build it",
+    body: (
+      <p className="text-balance">
+        Tell us your parish and pick a style. Within 72 hours, you&rsquo;ll
+        have a private link to your new&nbsp;website.
+      </p>
+    ),
   },
   {
     marker: "2",
-    label: "Automatically",
-    title: "It picks out what’s coming up",
+    title: "You review it",
     body: (
-      <p>
-        Upcoming events, ministry news, and announcements, like a canceled Mass
-        or a church closed for snow. Holy days are added three weeks&nbsp;ahead.
+      <p className="text-balance">
+        Share it with your staff and finance council. Ask for as many changes
+        as you&nbsp;like.
       </p>
     ),
   },
   {
     marker: "3",
-    label: "All week long",
-    title: "It puts them on the front page",
-    body: <p>Everything new goes right on the homepage, so parishioners always know what&rsquo;s&nbsp;happening.</p>,
+    title: "You decide",
+    body: (
+      <p className="text-balance">
+        If you approve it, we&rsquo;ll have it live within 30 days. If not, you
+        owe nothing, and your current website stays as it&nbsp;is.
+      </p>
+    ),
   },
 ];
 
-// Real screenshots of Clip's Website tab (St. Rocco), shown under "Just ask".
-const CLIP_SHOTS = [
-  { src: "/images/free-website/clip-ask.png", width: 1419, height: 805, alt: "Clip's Website tab: a single box asking what should change on your website" },
+const MONTHLY = [
+  "Your complete redesign",
+  "Hosting",
+  "Homepage events and news updated from your bulletin each\u00a0week",
+  "Clip, for any other change. Just type what you\u00a0want.",
+];
+
+// Real quotes. Joe asked for "[Parish Media]" in place of his name
+// (2026-12-31); every word we changed is in brackets. They're about working
+// with us in general, not the website, so don't caption them as website reviews.
+const frDave = PRIEST_TESTIMONIALS.find((t) => t.name === "Fr. Dave Aufiero")!;
+const QUOTES: { quote: string; name: string; role: string; photo: StaticImageData; position: string; zoom: number }[] = [
   {
-    src: "/images/free-website/clip-conversation.png",
-    width: 1366,
-    height: 847,
-    alt: "A parish asks Clip to add their new social media coordinator; Clip asks for her last name and photo, and the parish sends both",
+    quote: "I highly recommend [Parish Media] for what [they\u2019ve] done for our\u00a0parish.",
+    name: "Fr. Nicholas Fleming",
+    role: "Pastor, Ss. John and James, West\u00a0Warwick,\u00a0RI",
+    photo: frFlemingPhoto,
+    position: "50% 20%",
+    zoom: 1.8,
+  },
+  {
+    quote: "[Parish Media] has been reliable, responsible, flexible, and easy to work with along the\u00a0way.",
+    name: "Fr. Nathan Linton",
+    role: "Vocations Director, Midwest Capuchin\u00a0Franciscans",
+    photo: frLintonPhoto,
+    position: "35% 10%",
+    zoom: 1.15,
   },
 ];
 
 const FAQS: { question: string; answer: string[] }[] = [
   {
     question: "What’s the catch?",
+    answer: ["There isn’t one. The redesign is free, and there’s no build fee or upfront cost. If you decide to use it, it’s just $250 a\u00a0month."],
+  },
+  {
+    question: "What happens if we cancel?",
     answer: [
-      "The redesign is free, with no ads, no sponsor, and no obligation. We build it so you can see exactly what your parish could have.",
-      "If you’d like to use it, putting it live on your domain and hosting it is a paid service, and it includes the weekly bulletin updates and Clip. We’ll give you a clear price before anything moves forward, and we never touch your current website in the meantime.",
+      "You keep your domain, your words and photos, and a full copy of your website. Our hosting, weekly updates, and support end, so you’d need a new host. We’ll help you hand it\u00a0over.",
     ],
+  },
+  {
+    question: "Will you take over our domain?",
+    answer: ["No. It stays in your parish’s account. We only help point it to the new website when you’re\u00a0ready."],
+  },
+  {
+    question: "What do you need from us?",
+    answer: [
+      "To start, just the form. If you approve the site, we’ll ask where to send form messages and for your online giving and bulletin\u00a0links.",
+    ],
+  },
+  {
+    question: "Who keeps it up to date?",
+    answer: [
+      "Your bulletin updates the homepage each week. For anything else, your staff tells Clip what to change and approves\u00a0it.",
+    ],
+  },
+  {
+    question: "Does our pastor need to be involved?",
+    answer: ["Yes. The decision is his, so we send the website to him. If you’re on staff, we’ll copy\u00a0you."],
   },
   {
     question: "Who do you build for?",
@@ -88,31 +136,43 @@ const FAQS: { question: string; answer: string[] }[] = [
       "If your church belongs to another tradition, we’re grateful you thought of us, but the free redesign isn’t something we can offer.",
     ],
   },
-  {
-    question: "What happens if we want to use it?",
-    answer: [
-      "Just tell us. We install it on your domain and host it for you. Your email and online giving stay as they are, old links are redirected, and your old site stays up until the day the new one replaces it.",
-    ],
-  },
-  {
-    question: "Does our pastor need to be involved?",
-    answer: [
-      "Yes. He’s the one who decides, so we send the new website to him. If you’re on staff, we copy you and let him know you asked for it.",
-    ],
-  },
-  {
-    question: "Who keeps it up to date?",
-    answer: [
-      "Mostly, nobody has to. Each week the website reads your bulletin and posts new events and parish updates on its own. For anything else (a new staff member, new Mass times, a flyer), you tell Clip in plain words or send a photo, check the change, and tap yes.",
-    ],
-  },
-  {
-    question: "What do you need from us?",
-    answer: [
-      "Nothing. We find your current website and pull your Mass times, ministries, and photos from it. If you have better photos or something you’d like changed, you can tell us on the next page. No website yet? We’ll email to ask for your Mass times and a few photos.",
-    ],
-  },
 ];
+
+function CheckList({ items, dark = false }: { items: string[]; dark?: boolean }) {
+  return (
+    <ul className="space-y-4 text-left text-lg leading-snug">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-3.5">
+          <Check className={`mt-1 h-5 w-5 shrink-0 ${dark ? "text-gilt-light" : "text-gilt"}`} strokeWidth={2.5} aria-hidden="true" />
+          <span className="text-balance">{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RedesignCard({ site }: { site: Redesign }) {
+  return (
+    <figure>
+      <BrowserFrame>
+        <BeforeAfterSlider
+          before={site.before}
+          after={site.after}
+          afterVideo={site.afterVideo}
+          start={site.key === "st-rocco" ? 80 : 58}
+          sizes="(min-width: 768px) 34rem, 100vw"
+        />
+      </BrowserFrame>
+      <figcaption className="mt-4 text-center">
+        <span className="block font-serif text-xl font-medium">{site.parish}</span>
+        <span className="mt-0.5 block text-base text-ink/60">
+          {site.place}
+          {site.notLive && ", new\u00a0design"}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function FreeWebsiteContent() {
   return (
@@ -120,29 +180,27 @@ export default function FreeWebsiteContent() {
       {/* Hero: headline, subheading, before/after, then the button, all
           above the fold. Phones (Safari and Instagram show ~600-650px; the
           top bar stays hidden until the visitor scrolls past this hero, see
-          BookingAnnouncementBar revealAfter): big headline, graphic at 86%
-          width; the dark band fills at least the whole screen (lvh = with
-          the browser's bars hidden) so the light page never peeks in.
-          Larger screens: the graphic's width follows the screen height
-          (16:10 plus its 40px bar) so the button stays in view; 26rem =
-          headline + subheading + button + spacing (no top bar over the hero
-          on any screen). */}
+          BookingAnnouncementBar revealAfter): the dark band fills at least
+          the whole screen (lvh = with the browser's bars hidden) so the light
+          page never peeks in. Larger screens: the graphic's width follows the
+          screen height (16:10 plus its 40px bar) so the button stays in view;
+          28.5rem = headline + subheading + button + price line + spacing. */}
       <section id="hero" className="min-h-lvh bg-ink px-6 pb-12 pt-14 text-center sm:pb-16 sm:pt-12">
         <div className="mx-auto max-w-4xl">
           <h1 className="text-balance font-serif text-[2.6rem] font-medium leading-[1.04] text-vellum motion-safe:animate-fade-up sm:text-5xl lg:text-6xl">
-            A Beautiful Parish Website That Updates&nbsp;Itself
+            A Beautiful New Parish Website in 72&nbsp;Hours
           </h1>
           <p
-            className="mx-auto mt-5 max-w-2xl text-balance text-[0.95rem] leading-snug text-vellum/80 motion-safe:animate-fade-up sm:mt-5 sm:text-xl sm:leading-normal"
+            className="mx-auto mt-5 max-w-2xl text-balance text-base leading-snug text-vellum/80 motion-safe:animate-fade-up sm:text-xl sm:leading-normal"
             style={{ animationDelay: "240ms" }}
           >
-            We&rsquo;ll build it free with your photos and information, ready
-            to see in 72&nbsp;hours. If you love it, launch it affordably, and
-            your staff never has to update&nbsp;it.
+            We&rsquo;ll redesign your whole website for free. If you love it,
+            it&rsquo;s $250 a month with no build fee. If you don&rsquo;t, you
+            owe&nbsp;nothing.
           </p>
         </div>
         <div
-          className="mx-auto mt-9 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(60rem,calc((100svh-26rem-2.5rem)*1.6))] sm:min-w-[24rem]"
+          className="mx-auto mt-9 w-[86%] motion-safe:animate-fade-up sm:mt-8 sm:w-[min(60rem,calc((100svh-28.5rem-2.5rem)*1.6))] sm:min-w-[24rem]"
           style={{ animationDelay: "320ms" }}
         >
           <BrowserFrame>
@@ -151,49 +209,69 @@ export default function FreeWebsiteContent() {
         </div>
         <div className="mt-11 motion-safe:animate-fade-up sm:mt-8" style={{ animationDelay: "400ms" }}>
           <ScrollToBookingButton className={`${BUTTON_GOLD} px-11! py-[1.15rem]! text-lg! sm:px-10! sm:py-4! sm:text-base!`}>{BUTTON_LABEL}</ScrollToBookingButton>
-          <p className="mt-3.5 text-sm text-vellum/55">No cost. No&nbsp;obligation.</p>
+          <p className="mt-4 text-base font-semibold text-vellum">$0 upfront. Just $250&nbsp;a&nbsp;month.</p>
         </div>
       </section>
 
-      {/* How it updates itself: gold line draws down as they scroll */}
+      {/* Redesigns */}
       <section className="px-6 py-20 sm:py-28">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-gilt">Once your new website is&nbsp;live</p>
-            <h2 className={`mt-4 ${h2}`}>How does it update&nbsp;itself?</h2>
-            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              Every week, on its own. Your staff doesn&rsquo;t have to remember
-              it, so they can spend their time on&nbsp;ministry.
+            <h2 className={h2}>See the difference</h2>
+            <p className="mt-5 text-balance text-lg leading-relaxed text-ink/70">
+              Old websites get outdated, and people can&rsquo;t find what they
+              need. Here&rsquo;s what a fresh start looks&nbsp;like.
             </p>
           </div>
-          <div className="mx-auto mt-16 max-w-2xl sm:mt-20">
-            <StoryRail steps={AUTO_STEPS} />
+          <div className="mt-14 grid gap-x-10 gap-y-14 md:grid-cols-2">
+            {REDESIGNS.filter((site) => site !== hero).map((site) => (
+              <RedesignCard key={site.key} site={site} />
+            ))}
           </div>
+          {/* His words about working with us in general, not about a website. */}
+          <blockquote className="mx-auto mt-20 max-w-3xl text-center">
+            <span className="relative mx-auto block h-24 w-24 overflow-hidden rounded-full bg-ink/10">
+              <Image
+                src={johnLujanPhoto}
+                alt=""
+                fill
+                sizes="12rem"
+                className="object-cover"
+                style={{ objectPosition: "50% 35%", transform: "scale(1.8)", transformOrigin: "50% 35%" }}
+              />
+            </span>
+            <p className="mt-7 text-balance font-serif text-3xl font-medium leading-tight sm:text-[2.6rem]">
+              &ldquo;This is fabulous. The level of expertise [Parish&nbsp;Media]
+              brings is&nbsp;incredible.&rdquo;
+            </p>
+            <footer className="mt-6 text-lg">
+              <span className="block font-semibold">John Lujan</span>
+              <span className="block text-ink/60">Head of Communications, Diocese&nbsp;of&nbsp;Reno</span>
+            </footer>
+          </blockquote>
         </div>
       </section>
 
-      {/* Anything else: Clip */}
+      {/* What you get */}
       <section className="bg-vellum-deep px-6 py-20 sm:py-28">
-        <div className="mx-auto max-w-5xl">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className={h2}>But what if we want something specific&nbsp;changed?</h2>
-            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              Just tell Clip, your website assistant, what you want changed in
-              plain words. One tap puts it on your&nbsp;website.
+        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center md:gap-16">
+          <div className="text-center md:text-left">
+            <h2 className={h2}>Your whole website, not just a&nbsp;homepage</h2>
+            <p className="mt-5 text-balance text-lg leading-relaxed text-ink/70">
+              We bring over your information and photos, then make everything
+              easy to&nbsp;find.
             </p>
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 md:items-start">
-            {CLIP_SHOTS.map((shot) => (
-              <Image
-                key={shot.src}
-                src={shot.src}
-                width={shot.width}
-                height={shot.height}
-                alt={shot.alt}
-                sizes="(min-width: 1024px) 31rem, (min-width: 768px) 46vw, 100vw"
-                className="h-auto w-full rounded-2xl shadow-2xl shadow-ink/25 ring-1 ring-ink/10"
-              />
-            ))}
+          <CheckList items={INCLUDED} />
+        </div>
+      </section>
+
+      {/* How it works: gold line draws down as they scroll */}
+      <section className="px-6 py-20 sm:py-28">
+        <div className="mx-auto max-w-2xl">
+          <h2 className={`text-center ${h2}`}>You see it before you pay for&nbsp;it</h2>
+          <div className="mt-14 sm:mt-16">
+            <StoryRail steps={STEPS} />
           </div>
           <div className="mt-14 text-center">
             <ScrollToBookingButton className={BUTTON}>{BUTTON_LABEL}</ScrollToBookingButton>
@@ -201,59 +279,116 @@ export default function FreeWebsiteContent() {
         </div>
       </section>
 
-      {/* What you get */}
-      <section className="px-6 py-20 sm:py-28">
-        <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_1.1fr] md:items-center">
-          <div>
-            <h2 className={h2}>What you get in 72&nbsp;hours</h2>
-            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              Not a sketch or a sample page. A real, working website with your
-              parish&rsquo;s information, live at a private link you can share
-              with your staff and finance&nbsp;council.
+      {/* Price */}
+      <section className="bg-ink px-6 py-20 text-vellum sm:py-28">
+        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center md:gap-16">
+          <div className="text-center md:text-left">
+            <h2 className={h2}>$250 a month. No&nbsp;build&nbsp;fee.</h2>
+            <p className="mt-5 text-balance text-lg leading-relaxed text-vellum/75">
+              Many companies charge thousands of dollars before a new website
+              goes live. We&nbsp;don&rsquo;t. You pay nothing upfront, just
+              $250&nbsp;a&nbsp;month once you approve&nbsp;it.
             </p>
           </div>
-          <ul className="rounded-3xl bg-white px-7 py-6 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:px-9">
-            {INCLUDED.map((item) => (
-              <li key={item} className="flex items-start gap-3 border-b border-ink/10 py-4 text-lg leading-snug last:border-b-0">
-                <Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" strokeWidth={3} aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+          <div>
+            <CheckList items={MONTHLY} dark />
+            <p className="mt-7 text-center text-lg font-semibold text-gilt-light md:text-left">Month to month. Cancel&nbsp;anytime.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Ownership */}
+      <section className="px-6 py-20 text-center sm:py-28">
+        <div className="mx-auto max-w-2xl">
+          <h2 className={h2}>Your website belongs to your&nbsp;parish</h2>
+          <p className="mt-6 text-balance text-lg leading-relaxed text-ink/75">
+            Your domain stays in your parish&rsquo;s name. Your website is built
+            on WordPress, one of the most widely used website platforms in the
+            world. If you ever leave, we&rsquo;ll give you a full copy to take
+            with&nbsp;you.
+          </p>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="bg-vellum-deep px-6 py-20 sm:py-28">
+        <div className="mx-auto max-w-5xl">
+          <h2 className={`text-center ${h2}`}>What it&rsquo;s like to work with&nbsp;us</h2>
+          <div className="mt-14 grid gap-14 md:grid-cols-[280px_1fr] md:items-center md:gap-16">
+            <div>
+              <div className="relative mx-auto aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-[1.6rem] border-[6px] border-ink bg-ink shadow-2xl shadow-ink/25">
+                <iframe
+                  src={`https://player.vimeo.com/video/${frDave.videoId}?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479`}
+                  className="absolute inset-0 h-full w-full"
+                  loading="lazy"
+                  allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  title={`${frDave.name} testimonial for Parish Media Company`}
+                />
+              </div>
+            </div>
+            <div className="space-y-11">
+              <blockquote>
+                <p className="text-balance font-serif text-2xl font-medium leading-snug sm:text-[1.75rem]">
+                  &ldquo;[Parish Media] has been reliable, responsive, and easy
+                  to work with. I am grateful for the work that [they&nbsp;have] done
+                  for our&nbsp;parish.&rdquo;
+                </p>
+                <footer className="mt-4 text-base">
+                  <span className="block font-semibold">{frDave.name}</span>
+                  <span className="block text-ink/60">Pastor, St. Patrick&rsquo;s, South&nbsp;Hadley,&nbsp;MA</span>
+                </footer>
+              </blockquote>
+              {QUOTES.map((q) => (
+                <blockquote key={q.name} className="flex items-start gap-5">
+                  <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-ink/10">
+                    <Image
+                      src={q.photo}
+                      alt=""
+                      fill
+                      sizes="7rem"
+                      className="object-cover"
+                      style={{ objectPosition: q.position, transform: `scale(${q.zoom})`, transformOrigin: q.position }}
+                    />
+                  </span>
+                  <div>
+                    <p className="text-balance text-lg leading-relaxed">&ldquo;{q.quote}&rdquo;</p>
+                    <footer className="mt-2 text-base">
+                      <span className="block font-semibold">{q.name}</span>
+                      <span className="block text-ink/60">{q.role}</span>
+                    </footer>
+                  </div>
+                </blockquote>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* The form */}
-      <section id="book" className="scroll-mt-16 bg-vellum-deep px-6 py-20 sm:py-28">
+      <section id="book" className="scroll-mt-16 px-6 py-20 sm:py-28">
         <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-[0.9fr_1.1fr] md:items-center">
           <div className="text-center md:text-left">
-            <h2 className={h2}>See what your parish&rsquo;s website could&nbsp;be</h2>
-            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink/70">
-              Tell us about your parish and pick a style. On the next page you
-              can tell us anything you&rsquo;d like&nbsp;changed.
+            <h2 className={h2}>See your parish&rsquo;s new&nbsp;website</h2>
+            <p className="mt-5 text-balance text-lg leading-relaxed text-ink/70">
+              Tell us about your parish and pick a style. We&rsquo;ll take it
+              from&nbsp;there.
             </p>
-            <ul className="mx-auto mt-8 max-w-sm space-y-3 text-left text-lg md:mx-0">
-              {["Delivered in 72 hours", "A live site you can click through", "Your current site stays untouched"].map((p) => (
-                <li key={p} className="flex items-center gap-3">
-                  <Check className="h-5 w-5 shrink-0 text-emerald-600" strokeWidth={3} aria-hidden="true" />
-                  {p}
-                </li>
-              ))}
-            </ul>
           </div>
           <FreeWebsiteForm />
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="px-6 py-16 sm:py-24">
+      <section className="bg-vellum-deep px-6 py-16 sm:py-24">
         <div className="mx-auto max-w-2xl">
           <h2 className={`text-center ${h2}`}>Frequently asked&nbsp;questions</h2>
           <div className="mt-10 border-t-2 border-ink">
             {FAQS.map((faq) => (
               <details key={faq.question} className="group border-b border-ink/15">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left font-serif text-xl font-medium [&::-webkit-details-marker]:hidden">
-                  <span className="text-pretty">{faq.question}</span>
+                  <span className="text-balance">{faq.question}</span>
                   <span
                     className="flex h-7 w-7 shrink-0 items-center justify-center text-gilt transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
                     aria-hidden="true"
@@ -265,7 +400,7 @@ export default function FreeWebsiteContent() {
                 </summary>
                 <div className="space-y-3 pb-7 text-ink/75">
                   {faq.answer.map((p) => (
-                    <p key={p} className="text-pretty">{p}</p>
+                    <p key={p} className="text-balance">{p}</p>
                   ))}
                 </div>
               </details>
@@ -277,8 +412,8 @@ export default function FreeWebsiteContent() {
       {/* Final CTA */}
       <section className="bg-ink px-6 py-20 text-center text-vellum sm:py-24">
         <div className="mx-auto max-w-2xl">
-          <h2 className={h2}>Your parish deserves a website as welcoming as your&nbsp;people</h2>
-          <p className="mt-5 text-lg text-vellum/75">Free, live, and in your inbox in 72&nbsp;hours. Then it keeps itself&nbsp;current.</p>
+          <h2 className={h2}>Your parish is beautiful. Your website should be&nbsp;too.</h2>
+          <p className="mt-5 text-balance text-lg text-vellum/75">See your new website in 72&nbsp;hours, free. No&nbsp;upfront&nbsp;fee.</p>
           <div className="mt-8">
             <ScrollToBookingButton className={BUTTON_GOLD}>{BUTTON_LABEL}</ScrollToBookingButton>
           </div>

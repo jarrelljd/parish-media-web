@@ -1,14 +1,20 @@
 // Content for the free website redesign lead magnet (/free-website). One
 // source so the landing page, its form, and the server action agree on styles, roles, and the delivery promise.
 
-// Before/after pairs. Screenshots live in public/images/free-website/ and
-// were captured at 1440x900 from the old live site and our new build.
+// Sites shown on the landing page. Screenshots live in
+// public/images/free-website/ and were captured at 1440x900 from the old live
+// site and our new build. St. Rose's "before" is the Internet Archive's copy
+// (2026-03-30) because the live site blocks screenshots. The Capuchins' is
+// what visitors see today: its background video is gone from Vimeo.
+// St. Patrick's is the hero; the rest fill the "See the difference" grid.
 export type Redesign = {
   key: string;
   parish: string;
   place: string;
   before: string;
   after: string;
+  // Built, but not yet on the parish's own domain.
+  notLive?: boolean;
   // Optional looping clip of the new homepage (its drone hero playing), built
   // by laying the page's text over the site's own hero video. `poster` is its
   // first frame, shown while it loads and to visitors who turn off motion.
@@ -27,7 +33,42 @@ export const REDESIGNS: Redesign[] = [
       poster: "/images/free-website/st-patrick-after-poster.jpg",
     },
   },
-  { key: "olots", parish: "Our Lady of the Saints", place: "South Omaha, NE", before: "/images/free-website/olots-before.jpg", after: "/images/free-website/olots-after.jpg" },
+  {
+    key: "st-monica",
+    parish: "St. Monica",
+    place: "Palatka, FL",
+    before: "/images/free-website/st-monica-before.jpg",
+    after: "/images/free-website/st-monica-after-poster.jpg",
+    afterVideo: {
+      src: "/videos/free-website-st-monica-after.mp4",
+      poster: "/images/free-website/st-monica-after-poster.jpg",
+    },
+    notLive: true,
+  },
+  {
+    key: "st-rocco",
+    parish: "St. Rocco",
+    place: "Cleveland, OH",
+    before: "/images/free-website/st-rocco-before.jpg",
+    after: "/images/free-website/st-rocco-after.jpg",
+    notLive: true,
+  },
+  {
+    key: "st-rose",
+    parish: "St. Rose Family of Parishes",
+    place: "Springfield, OH",
+    before: "/images/free-website/st-rose-before.jpg",
+    after: "/images/free-website/st-rose-after.jpg",
+    notLive: true,
+  },
+  {
+    key: "capuchins",
+    parish: "Midwest Capuchin Franciscans",
+    place: "Province of St. Joseph",
+    before: "/images/free-website/capuchins-before.jpg",
+    after: "/images/free-website/capuchins-after.jpg",
+    notLive: true,
+  },
 ];
 
 // The two homepage styles a parish can pick, each a real build from the

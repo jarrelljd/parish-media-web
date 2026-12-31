@@ -85,12 +85,12 @@ const MONTHLY = [
 // working with us in general, so don't caption them as website reviews.
 const QUOTES: { quote: string; name: string; role: string; photo: StaticImageData; position: string; zoom: number }[] = [
   {
-    quote: "[Parish Media] has been reliable, responsive, and easy to work with. I am grateful for the work that [they have] done for our\u00a0parish.",
-    name: "Fr. Dave Aufiero",
-    role: "Pastor, St.\u00a0Patrick\u2019s, South\u00a0Hadley,\u00a0MA",
-    photo: frDavePhoto,
-    position: "50% 8%",
-    zoom: 1.7,
+    quote: "I like this website! I think this is the direction we should move\u00a0in!",
+    name: "Fr. Robert Hale",
+    role: "Pastor, St.\u00a0Rose Family of\u00a0Parishes, Springfield,\u00a0OH",
+    photo: frHalePhoto,
+    position: "50% 0%",
+    zoom: 1,
   },
   {
     quote: "[Parish Media\u2019s] work has been great. Easter Mass was the most packed it\u2019s ever\u00a0been.",
@@ -363,15 +363,23 @@ export default function FreeWebsiteContent() {
           <h2 className={`text-center ${h2}`}>What it&rsquo;s like to work with&nbsp;us</h2>
           <blockquote className="mx-auto mt-12 max-w-3xl text-center">
             <span className="relative mx-auto block h-20 w-20 overflow-hidden rounded-full bg-ink/10">
-              <Image src={frHalePhoto} alt="" fill sizes="10rem" className="object-cover object-top" />
+              <Image
+                src={frDavePhoto}
+                alt=""
+                fill
+                sizes="16rem"
+                className="object-cover"
+                style={{ objectPosition: "50% 8%", transform: "scale(1.7)", transformOrigin: "50% 8%" }}
+              />
             </span>
             <p className="mt-6 text-balance font-serif text-2xl font-medium leading-snug sm:text-[2rem]">
-              &ldquo;I like this website! I think this is the direction we
-              should move&nbsp;in!&rdquo;
+              &ldquo;[Parish&nbsp;Media] has been reliable, responsive, and easy
+              to work with. I am grateful for the work that [they&nbsp;have] done
+              for our&nbsp;parish.&rdquo;
             </p>
             <footer className="mt-4 text-base">
-              <span className="block font-semibold">Fr. Robert Hale</span>
-              <span className="block text-ink/60">Pastor, St. Rose Family of&nbsp;Parishes, Springfield,&nbsp;OH</span>
+              <span className="block font-semibold">Fr. Dave Aufiero</span>
+              <span className="block text-ink/60">Pastor, St.&nbsp;Patrick&rsquo;s, South&nbsp;Hadley,&nbsp;MA</span>
             </footer>
           </blockquote>
           <div className="mt-16 grid gap-x-16 gap-y-12 md:grid-cols-2">

@@ -209,7 +209,7 @@ export default function FreeWebsiteContent() {
         </div>
         <div className="mt-11 motion-safe:animate-fade-up sm:mt-8" style={{ animationDelay: "400ms" }}>
           <ScrollToBookingButton className={`${BUTTON_GOLD} px-11! py-[1.15rem]! text-lg! sm:px-10! sm:py-4! sm:text-base!`}>{BUTTON_LABEL}</ScrollToBookingButton>
-          <p className="mt-4 text-base font-semibold text-vellum">$0 upfront. Just $250&nbsp;a&nbsp;month.</p>
+          <p className="mt-4 text-base font-semibold text-vellum">No credit card needed. No&nbsp;upfront&nbsp;fee.</p>
         </div>
       </section>
 
@@ -237,7 +237,7 @@ export default function FreeWebsiteContent() {
                 fill
                 sizes="12rem"
                 className="object-cover"
-                style={{ objectPosition: "50% 35%", transform: "scale(1.8)", transformOrigin: "50% 35%" }}
+                style={{ objectPosition: "50% 60%", transform: "scale(1.6)", transformOrigin: "57% 54%" }}
               />
             </span>
             <p className="mt-7 text-balance font-serif text-3xl font-medium leading-tight sm:text-[2.6rem]">

@@ -26,13 +26,15 @@ const h2 = "font-serif text-4xl font-medium leading-[1.08] text-balance sm:text-
 
 const hero = REDESIGNS.find((r) => r.key === "st-patrick")!;
 
-const INCLUDED = [
-  "Mass and confession times on the homepage",
-  "A Plan Your Visit page for newcomers",
-  "Events, bulletins, ministries, and sacraments",
-  "A clear Give button that uses your current giving\u00a0system",
-  "Easy to read on any phone",
-  "English and Spanish, if you need it",
+// Us vs. them (Joe, 2026-12-31): one framed panel, us first, a few words
+// each. The column says "Many others": some do offer free drafts and low
+// monthly prices.
+const COMPARE: [topic: string, us: string, them: string][] = [
+  ["Free draft", "Whole website", "Sample page"],
+  ["Ready in", "72 hours", "Weeks"],
+  ["Upfront cost", "$0", "Thousands"],
+  ["Weekly updates", "Automatic", "Your staff"],
+  ["Other changes", "Ask the WordPress AI\u00a0assistant", "Drag and\u00a0drop"],
 ];
 
 const STEPS: StoryStep[] = [
@@ -72,7 +74,7 @@ const MONTHLY = [
   "Your complete redesign",
   "Hosting",
   "Homepage events and news updated from your bulletin each\u00a0week",
-  "Clip, for any other change. Just type what you\u00a0want.",
+  "The WordPress AI assistant for any other change. Just type what you\u00a0want.",
 ];
 
 // Real quotes. Joe asked for "[Parish Media]" in place of his name
@@ -122,7 +124,7 @@ const FAQS: { question: string; answer: string[] }[] = [
   {
     question: "Who keeps it up to date?",
     answer: [
-      "Your bulletin updates the homepage each week. For anything else, your staff tells Clip what to change and approves\u00a0it.",
+      "Your bulletin updates the homepage each week. For anything else, your staff just tells the AI assistant in WordPress what to\u00a0change.",
     ],
   },
   {
@@ -252,17 +254,31 @@ export default function FreeWebsiteContent() {
         </div>
       </section>
 
-      {/* What you get */}
-      <section className="bg-vellum-deep px-6 py-20 sm:py-28">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center md:gap-16">
-          <div className="text-center md:text-left">
-            <h2 className={h2}>Your whole website, not just a&nbsp;homepage</h2>
-            <p className="mt-5 text-balance text-lg leading-relaxed text-ink/70">
-              We bring over your information and photos, then make everything
-              easy to&nbsp;find.
-            </p>
+      {/* Us vs. them */}
+      <section className="bg-vellum-deep px-4 py-20 sm:px-6 sm:py-28">
+        <div className="mx-auto max-w-4xl">
+          <h2 className={`text-center ${h2}`}>Why us?</h2>
+          <p className="mt-4 text-center text-lg text-ink/70">A simple side-by-side.</p>
+          <div className="mt-10 border-4 border-gilt bg-ink px-4 py-4 text-vellum sm:mt-12 sm:px-10 sm:py-7">
+            <table className="w-full table-fixed border-collapse text-center text-base leading-snug sm:text-xl">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[32%] py-4 text-left font-normal text-vellum/60">Feature</th>
+                  <th scope="col" className="px-1 py-4 font-serif text-lg font-semibold text-gilt-light sm:text-2xl">Parish Media</th>
+                  <th scope="col" className="px-1 py-4 font-serif text-lg font-medium text-vellum/60 sm:text-2xl">Many others</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE.map(([topic, us, them]) => (
+                  <tr key={topic} className="border-b border-vellum/15 last:border-b-0">
+                    <th scope="row" className="py-4 pr-2 text-left font-semibold sm:py-5">{topic}</th>
+                    <td className="text-balance px-1 py-4 font-semibold sm:px-4 sm:py-5">{us}</td>
+                    <td className="text-balance px-1 py-4 text-vellum/60 sm:px-4 sm:py-5">{them}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <CheckList items={INCLUDED} />
         </div>
       </section>
 

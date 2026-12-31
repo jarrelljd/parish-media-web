@@ -2,11 +2,13 @@ import Image, { type StaticImageData } from "next/image";
 import { Check } from "lucide-react";
 import ScrollToBookingButton from "@/components/ScrollToBookingButton";
 import { REDESIGNS, type Redesign } from "@/data/freeWebsite";
-import { PRIEST_TESTIMONIALS } from "@/data/priestTestimonials";
 import BeforeAfterSlider from "./BeforeAfterSlider";
 import { BrowserFrame } from "./StylePicker";
 import FreeWebsiteForm from "./FreeWebsiteForm";
 import StoryRail, { type StoryStep } from "@/components/results/StoryRail";
+import frHalePhoto from "../../../public/images/clients/fr-robert-hale.jpg";
+import frDavePhoto from "../../../public/images/clients/fr-dave-aufiero-headshot.png";
+import frDeLeoPhoto from "../../../public/images/clients/fr-jared-de-leo.jpg";
 import frFlemingPhoto from "../../../public/images/clients/fr-nicholas-fleming.jpg";
 import frLintonPhoto from "../../../public/images/clients/fr-nathan-linton.jpg";
 import johnLujanPhoto from "../../../public/images/clients/john-lujan-headshot.png";
@@ -78,10 +80,26 @@ const MONTHLY = [
 ];
 
 // Real quotes. Joe asked for "[Parish Media]" in place of his name
-// (2026-12-31); every word we changed is in brackets. They're about working
-// with us in general, not the website, so don't caption them as website reviews.
-const frDave = PRIEST_TESTIMONIALS.find((t) => t.name === "Fr. Dave Aufiero")!;
+// (2026-12-31); every word we changed is in brackets. Fr. Hale's is about his
+// new website design (email 2026-11-18; Joe approved it). The others are about
+// working with us in general, so don't caption them as website reviews.
 const QUOTES: { quote: string; name: string; role: string; photo: StaticImageData; position: string; zoom: number }[] = [
+  {
+    quote: "[Parish Media] has been reliable, responsive, and easy to work with. I am grateful for the work that [they have] done for our\u00a0parish.",
+    name: "Fr. Dave Aufiero",
+    role: "Pastor, St.\u00a0Patrick\u2019s, South\u00a0Hadley,\u00a0MA",
+    photo: frDavePhoto,
+    position: "50% 8%",
+    zoom: 1.7,
+  },
+  {
+    quote: "[Parish Media\u2019s] work has been great. Easter Mass was the most packed it\u2019s ever\u00a0been.",
+    name: "Fr. Jared DeLeo",
+    role: "Pastor, St. Monica, Palatka,\u00a0FL",
+    photo: frDeLeoPhoto,
+    position: "50% 15%",
+    zoom: 1,
+  },
   {
     quote: "I highly recommend [Parish Media] for what [they\u2019ve] done for our\u00a0parish.",
     name: "Fr. Nicholas Fleming",
@@ -96,7 +114,7 @@ const QUOTES: { quote: string; name: string; role: string; photo: StaticImageDat
     role: "Vocations Director, Midwest Capuchin\u00a0Franciscans",
     photo: frLintonPhoto,
     position: "35% 10%",
-    zoom: 1.15,
+    zoom: 1.6,
   },
 ];
 
@@ -153,16 +171,21 @@ function CheckList({ items, dark = false }: { items: string[]; dark?: boolean })
   );
 }
 
+// Where each slider rests. The Capuchins' film sits on the right half of their
+// page, so theirs rests far right to keep it in view.
+const SLIDER_START: Record<string, number> = { "st-rocco": 80, capuchins: 88 };
+
 function RedesignCard({ site }: { site: Redesign }) {
   return (
-    <figure>
+    // An odd last card takes the full row, a little larger.
+    <figure className="md:last:odd:col-span-2 md:last:odd:mx-auto md:last:odd:w-full md:last:odd:max-w-3xl">
       <BrowserFrame>
         <BeforeAfterSlider
           before={site.before}
           after={site.after}
           afterVideo={site.afterVideo}
-          start={site.key === "st-rocco" ? 80 : 58}
-          sizes="(min-width: 768px) 34rem, 100vw"
+          start={SLIDER_START[site.key] ?? 58}
+          sizes="(min-width: 768px) 48rem, 100vw"
         />
       </BrowserFrame>
       <figcaption className="mt-4 text-center">
@@ -214,6 +237,14 @@ export default function FreeWebsiteContent() {
           <p className="mt-4 text-base font-semibold text-vellum">No credit card needed. No&nbsp;upfront&nbsp;fee.</p>
         </div>
       </section>
+
+      {/* Who we've worked with, in general (not all website clients). */}
+      <p id="trusted" className="bg-vellum-deep px-6 py-6 text-center text-lg leading-snug text-ink/75">
+        <span className="mx-auto block max-w-5xl text-balance">
+          Trusted by the <strong className="font-semibold text-ink">Diocese of&nbsp;Reno</strong>, the{" "}
+          <strong className="font-semibold text-ink">Capuchin&nbsp;Franciscans</strong>, and parishes across the&nbsp;country
+        </span>
+      </p>
 
       {/* Redesigns */}
       <section className="px-6 py-20 sm:py-28">
@@ -330,54 +361,41 @@ export default function FreeWebsiteContent() {
       <section className="bg-vellum-deep px-6 py-20 sm:py-28">
         <div className="mx-auto max-w-5xl">
           <h2 className={`text-center ${h2}`}>What it&rsquo;s like to work with&nbsp;us</h2>
-          <div className="mt-14 grid gap-14 md:grid-cols-[280px_1fr] md:items-center md:gap-16">
-            <div>
-              <div className="relative mx-auto aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-[1.6rem] border-[6px] border-ink bg-ink shadow-2xl shadow-ink/25">
-                <iframe
-                  src={`https://player.vimeo.com/video/${frDave.videoId}?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479`}
-                  className="absolute inset-0 h-full w-full"
-                  loading="lazy"
-                  allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  title={`${frDave.name} testimonial for Parish Media Company`}
-                />
-              </div>
-            </div>
-            <div className="space-y-11">
-              <blockquote>
-                <p className="text-balance font-serif text-2xl font-medium leading-snug sm:text-[1.75rem]">
-                  &ldquo;[Parish Media] has been reliable, responsive, and easy
-                  to work with. I am grateful for the work that [they&nbsp;have] done
-                  for our&nbsp;parish.&rdquo;
-                </p>
-                <footer className="mt-4 text-base">
-                  <span className="block font-semibold">{frDave.name}</span>
-                  <span className="block text-ink/60">Pastor, St. Patrick&rsquo;s, South&nbsp;Hadley,&nbsp;MA</span>
-                </footer>
+          <blockquote className="mx-auto mt-12 max-w-3xl text-center">
+            <span className="relative mx-auto block h-20 w-20 overflow-hidden rounded-full bg-ink/10">
+              <Image src={frHalePhoto} alt="" fill sizes="10rem" className="object-cover object-top" />
+            </span>
+            <p className="mt-6 text-balance font-serif text-2xl font-medium leading-snug sm:text-[2rem]">
+              &ldquo;I like this website! I think this is the direction we
+              should move&nbsp;in!&rdquo;
+            </p>
+            <footer className="mt-4 text-base">
+              <span className="block font-semibold">Fr. Robert Hale</span>
+              <span className="block text-ink/60">Pastor, St. Rose Family of&nbsp;Parishes, Springfield,&nbsp;OH</span>
+            </footer>
+          </blockquote>
+          <div className="mt-16 grid gap-x-16 gap-y-12 md:grid-cols-2">
+            {QUOTES.map((q) => (
+              <blockquote key={q.name} className="flex items-start gap-5">
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-ink/10">
+                  <Image
+                    src={q.photo}
+                    alt=""
+                    fill
+                    sizes="8rem"
+                    className="object-cover"
+                    style={{ objectPosition: q.position, transform: `scale(${q.zoom})`, transformOrigin: q.position }}
+                  />
+                </span>
+                <div>
+                  <p className="text-balance text-lg leading-relaxed">&ldquo;{q.quote}&rdquo;</p>
+                  <footer className="mt-3 text-base">
+                    <span className="block font-semibold">{q.name}</span>
+                    <span className="block text-balance text-ink/60">{q.role}</span>
+                  </footer>
+                </div>
               </blockquote>
-              {QUOTES.map((q) => (
-                <blockquote key={q.name} className="flex items-start gap-5">
-                  <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-ink/10">
-                    <Image
-                      src={q.photo}
-                      alt=""
-                      fill
-                      sizes="7rem"
-                      className="object-cover"
-                      style={{ objectPosition: q.position, transform: `scale(${q.zoom})`, transformOrigin: q.position }}
-                    />
-                  </span>
-                  <div>
-                    <p className="text-balance text-lg leading-relaxed">&ldquo;{q.quote}&rdquo;</p>
-                    <footer className="mt-2 text-base">
-                      <span className="block font-semibold">{q.name}</span>
-                      <span className="block text-ink/60">{q.role}</span>
-                    </footer>
-                  </div>
-                </blockquote>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
       </section>

@@ -3,9 +3,9 @@
 
 // Sites shown on the landing page. Screenshots live in
 // public/images/free-website/ and were captured at 1440x900 from the old live
-// site and our new build. St. Rose's "before" is the Internet Archive's copy
-// (2026-03-30) because the live site blocks screenshots. The Capuchins' is
-// what visitors see today: its background video is gone from Vimeo.
+// site and our new build. St. Rocco's "after" is the new WordPress site. The
+// Capuchins' "before" is what visitors see today: its background video is gone
+// from Vimeo. St. Rose was dropped 2026-12-31 (too close to the Capuchins').
 // St. Patrick's is the hero; the rest fill the "See the difference" grid.
 export type Redesign = {
   key: string;
@@ -50,15 +50,7 @@ export const REDESIGNS: Redesign[] = [
     parish: "St. Rocco",
     place: "Cleveland, OH",
     before: "/images/free-website/st-rocco-before.jpg",
-    after: "/images/free-website/st-rocco-after.jpg",
-    notLive: true,
-  },
-  {
-    key: "st-rose",
-    parish: "St. Rose Family of Parishes",
-    place: "Springfield, OH",
-    before: "/images/free-website/st-rose-before.jpg",
-    after: "/images/free-website/st-rose-after.jpg",
+    after: "/images/free-website/st-rocco-wordpress-after.jpg",
     notLive: true,
   },
   {
@@ -66,7 +58,12 @@ export const REDESIGNS: Redesign[] = [
     parish: "Midwest Capuchin Franciscans",
     place: "Province of St. Joseph",
     before: "/images/free-website/capuchins-before.jpg",
-    after: "/images/free-website/capuchins-after.jpg",
+    after: "/images/free-website/capuchins-after-poster.jpg",
+    // Their "Who We Are" film (0:15 to 0:30) playing in the homepage hero.
+    afterVideo: {
+      src: "/videos/free-website-capuchins-after.mp4",
+      poster: "/images/free-website/capuchins-after-poster.jpg",
+    },
     notLive: true,
   },
 ];

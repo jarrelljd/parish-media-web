@@ -29,7 +29,6 @@ export default function TitheRoadmap({
   destination,
   startLabel,
   endLabel,
-  after,
 }: {
   heading: ReactNode;
   subheading: ReactNode;
@@ -38,8 +37,6 @@ export default function TitheRoadmap({
   // Optional chips at the start and end of the road (e.g. "Day 1", "Day 90").
   startLabel?: string;
   endLabel?: string;
-  // Optional content under the destination (e.g. a link).
-  after?: ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -244,7 +241,6 @@ export default function TitheRoadmap({
             </div>
           </div>
         </div>
-        {after}
       </div>
     </section>
   );

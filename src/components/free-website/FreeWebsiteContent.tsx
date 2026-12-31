@@ -1,5 +1,4 @@
 import Image, { type StaticImageData } from "next/image";
-import { Check } from "lucide-react";
 import ScrollToBookingButton from "@/components/ScrollToBookingButton";
 import { REDESIGNS, type Redesign } from "@/data/freeWebsite";
 import BeforeAfterSlider from "./BeforeAfterSlider";
@@ -39,6 +38,8 @@ const COMPARE: [topic: string, us: string, them: string][] = [
   ["Other changes", "Ask the WordPress AI\u00a0assistant", "Drag and\u00a0drop"],
 ];
 
+// One section covers how it works, the price, and the terms (Joe, 2026-12-31:
+// separate price and ownership sections felt random). Ownership is in the FAQ.
 const STEPS: StoryStep[] = [
   {
     marker: "1",
@@ -64,19 +65,18 @@ const STEPS: StoryStep[] = [
     marker: "3",
     title: "You decide",
     body: (
-      <p className="text-balance">
-        If you approve it, we&rsquo;ll have it live within 30 days. If not, you
-        owe nothing, and your current website stays as it&nbsp;is.
-      </p>
+      <>
+        <p className="text-balance">
+          If you love it, we&rsquo;ll have it live within 30 days. It&rsquo;s
+          $250 a month, with hosting and weekly updates included. No build fee,
+          and you can cancel&nbsp;anytime.
+        </p>
+        <p className="mt-4 text-balance">
+          If not, you owe nothing, and your current website stays as it&nbsp;is.
+        </p>
+      </>
     ),
   },
-];
-
-const MONTHLY = [
-  "Your complete redesign",
-  "Hosting",
-  "Homepage events and news updated from your bulletin each\u00a0week",
-  "The WordPress AI assistant for any other change. Just type what you\u00a0want.",
 ];
 
 // Real quotes. Joe asked for "[Parish Media]" in place of his name
@@ -157,19 +157,6 @@ const FAQS: { question: string; answer: string[] }[] = [
     ],
   },
 ];
-
-function CheckList({ items, dark = false }: { items: string[]; dark?: boolean }) {
-  return (
-    <ul className="space-y-4 text-left text-lg leading-snug">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-3.5">
-          <Check className={`mt-1 h-5 w-5 shrink-0 ${dark ? "text-gilt-light" : "text-gilt"}`} strokeWidth={2.5} aria-hidden="true" />
-          <span className="text-balance">{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 // Where each slider rests. The Capuchins' film sits on the right half of their
 // page, so theirs rests far right to keep it in view.
@@ -322,37 +309,6 @@ export default function FreeWebsiteContent() {
           <div className="mt-14 text-center">
             <ScrollToBookingButton className={BUTTON}>{BUTTON_LABEL}</ScrollToBookingButton>
           </div>
-        </div>
-      </section>
-
-      {/* Price */}
-      <section className="bg-ink px-6 py-20 text-vellum sm:py-28">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center md:gap-16">
-          <div className="text-center md:text-left">
-            <h2 className={h2}>$250 a month. No&nbsp;build&nbsp;fee.</h2>
-            <p className="mt-5 text-balance text-lg leading-relaxed text-vellum/75">
-              Many companies charge thousands of dollars before a new website
-              goes live. We&nbsp;don&rsquo;t. You pay nothing upfront, just
-              $250&nbsp;a&nbsp;month once you approve&nbsp;it.
-            </p>
-          </div>
-          <div>
-            <CheckList items={MONTHLY} dark />
-            <p className="mt-7 text-center text-lg font-semibold text-gilt-light md:text-left">Month to month. Cancel&nbsp;anytime.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Ownership */}
-      <section className="px-6 py-20 text-center sm:py-28">
-        <div className="mx-auto max-w-2xl">
-          <h2 className={h2}>Your website belongs to your&nbsp;parish</h2>
-          <p className="mt-6 text-balance text-lg leading-relaxed text-ink/75">
-            Your domain stays in your parish&rsquo;s name. Your website is built
-            on WordPress, one of the most widely used website platforms in the
-            world. If you ever leave, we&rsquo;ll give you a full copy to take
-            with&nbsp;you.
-          </p>
         </div>
       </section>
 

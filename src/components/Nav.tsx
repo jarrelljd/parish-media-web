@@ -39,7 +39,7 @@ const links = [
 
 // Extra paths that should highlight a dropdown tab.
 const menuExtraPaths: Record<string, string[]> = {
-  services: ["/services", "/parish-pricing"],
+  services: ["/services"],
   resources: ["/free-stuff"],
 };
 

@@ -56,6 +56,13 @@ const nextConfig: NextConfig = {
         destination: "/parish",
         permanent: false,
       },
+      // The old pricing page (retired plans) was taken down 2026-12-31;
+      // pricing lives on /parish. Temporary (307) so it's easy to undo.
+      {
+        source: "/parish-pricing",
+        destination: "/parish",
+        permanent: false,
+      },
       {
         source: "/testimonials",
         destination: "/results",

@@ -181,7 +181,7 @@ export default function Scorecard() {
   }
 
   return (
-    <div ref={cardRef} className="scroll-mt-24">
+    <div ref={cardRef} data-phase={phase} className="scroll-mt-24">
       {phase === "quiz" && (
         <QuizCard
           key={q.id}
